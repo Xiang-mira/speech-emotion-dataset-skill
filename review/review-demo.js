@@ -180,10 +180,15 @@
       tell("当前角色已提交。可以切换到另一位听审人，或进入共同复核。");
       return;
     }
-    doc.samples.forEach((row, index) => {
+    const opposite = role === "r1" ? "r2" : "r1";
+    // Seed a practice disagreement in an unfilled sample, keeping all manual votes intact.
+    const practice = saved.finished[opposite] ? doc.samples.find(row =>
+      !saved.votes[role][row.sample_id] && saved.votes[opposite][row.sample_id]?.quality === "pass"
+    ) : null;
+    doc.samples.forEach(row => {
       if (saved.votes[role][row.sample_id]) return;
-      const label = role === "r2" && index === 0
-        ? doc.config.labels.find(choice => choice !== row.intended_label)
+      const label = row === practice
+        ? doc.config.labels.find(choice => choice !== saved.votes[opposite][row.sample_id].label)
         : row.intended_label;
       saved.votes[role][row.sample_id] = { label, quality: "pass", note: "公开演示模拟初审" };
     });
