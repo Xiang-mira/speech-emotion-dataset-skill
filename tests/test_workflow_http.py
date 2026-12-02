@@ -123,6 +123,11 @@ class ManagedWorkflowTest(unittest.TestCase):
         self.assertFalse(self.admin_request(prefix + "/preview", {"roster": self.roster})["ready"])
         self.admin_request(prefix + "/release", {"roster": self.roster}, status=400)
         draft = self.admin_request(prefix + "/profile", {"profile_id": "custom", "targets": {"total_quota": 6}})
+        self.assertEqual(draft["audit"]["unit_ids"], [])
+        self.assertTrue(self.admin_request(prefix + "/preview", {"roster": self.roster})["ready"])
+        draft = self.admin_request(prefix + "/audit", {"selected_unit_ids": ["pair:P01"]})
+        self.assertEqual(draft["audit"]["sample_count"], 2)
+        self.assertFalse(self.admin_request(prefix + "/preview", {"roster": self.roster})["ready"])
         audit = draft["audit"]
         notes = {unit: {"text": "pass", "cue": "pass", "contrast": "pass", "note": ""}
                  for unit in audit["unit_ids"]}

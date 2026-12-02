@@ -12,7 +12,7 @@
 
 | 示例 | 可以体验什么 |
 | --- | --- |
-| [打开检测器示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/inspect/) | 在「合理性概览」查看 170 条样本的场景、情绪和对照设计，在「对话材料」浏览全部台词和演绎提示。 |
+| [打开检测器示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/inspect/) | 在「合理性概览」查看 170 条样本的覆盖和自动体检，在「对话材料」浏览台词，按需选择人工抽检的条目。 |
 | [打开双人听审示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/review/) | 在线播放音频、提交情绪和音质判断、切换两位听审角色。可用「模拟填写本轮剩余样本并提交」快速体验分歧复核。 |
 
 听审练习只保存在当前浏览器，导出的标签用于演示。 [下载公开样例 JSON](https://xiang-mira.github.io/speech-emotion-dataset-skill/dataset.json)

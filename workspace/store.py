@@ -49,13 +49,6 @@ def sample_unit(row):
     return f"pair:{row['pair_id']}" if row["pair_id"] else f"sample:{row['sample_id']}"
 
 
-def seeded_order(seed, key):
-    value = 2166136261
-    for byte in (seed + "\0" + key).encode("utf-8"):
-        value = ((value ^ byte) * 16777619) & 0xffffffff
-    return value, key
-
-
 def warning(report, code, detail, rows):
     report["warnings"].append({"code": code, "detail": detail,
                                "sample_ids": list(dict.fromkeys(row["sample_id"] for row in rows))})
@@ -65,52 +58,20 @@ def inspection(root, dataset, sha=None, profile=None):
     return pipeline.canonical_inspection(root, dataset, sha, profile)
 
 
-def audit_selection(dataset, seed, percent, risk_ids):
-    rows = dataset["samples"]
-    groups = defaultdict(set)
-    for row in rows:
-        groups[(row["scene"], row["intended_label"])].add(sample_unit(row))
-    ordered = sorted({sample_unit(row) for row in rows}, key=lambda key: seeded_order(seed, key))
-    position = {key: i for i, key in enumerate(ordered)}
-    reasons = defaultdict(list)
-    for row in rows:
-        unit = sample_unit(row)
-        if row["pair_id"] and "pair" not in reasons[unit]:
-            reasons[unit].append("pair")
-        if row["sample_id"] in risk_ids and "risk" not in reasons[unit]:
-            reasons[unit].append("risk")
-    selected = {key for key, why in reasons.items() if why}
-    for members in sorted(groups.values(), key=lambda values: min(position[key] for key in values)):
-        if selected.isdisjoint(members):
-            chosen = min(members, key=position.get)
-            selected.add(chosen)
-            reasons[chosen].append("stratum")
-    remaining = [key for key in ordered if key not in selected]
-    extra = (len(remaining) * percent + 99) // 100
-    for key in remaining[:extra]:
-        selected.add(key)
-        reasons[key].append("random")
-    return [key for key in ordered if key in selected], {key: why for key, why in reasons.items() if why}
+def has_review_note(note):
+    return any(note.get(field) for field in (*AUDIT_FIELDS, "note"))
 
 
-def audit_units(dataset, seed, percent, risk_ids):
-    return audit_selection(dataset, seed, percent, risk_ids)[0]
+def selected_audit_units(audit):
+    if "selected_unit_ids" in audit:
+        return audit["selected_unit_ids"]
+    # Carry real review work from the old automatically populated queue.
+    return [key for key, note in audit.get("notes", {}).items() if has_review_note(note)]
 
 
-def normalize_audit(sha, dataset, check, current, changes):
+def normalize_audit(dataset, check, current, changes):
     if not isinstance(changes, dict):
         raise ValueError("人工抽检记录须为对象")
-    seed = changes.get("seed", current.get("seed", sha[:12]))
-    percent = changes.get("percent", current.get("percent", 20))
-    if (not isinstance(seed, str) or not seed.strip() or len(seed) > 128
-            or text_problem(seed) or type(percent) is not int or not 0 <= percent <= 100):
-        raise ValueError("抽检 Seed 须为非空文本，比例须为 0 到 100 的整数")
-    raw_risks = changes.get("manual_risk_ids", changes.get("risk_ids", current.get("manual_risk_ids", [])))
-    known_ids = {row["sample_id"] for row in dataset["samples"]}
-    if (not isinstance(raw_risks, list)
-            or not all(isinstance(value, str) and value in known_ids for value in raw_risks)):
-        raise ValueError("风险编号必须来自当前版本的数据集")
-    risk_ids = sorted(set(raw_risks) | {sid for event in check["warnings"] for sid in event["sample_ids"]})
     notes = {**current.get("notes", {})}
     known_units = {sample_unit(row) for row in dataset["samples"]}
     submitted = changes.get("notes", {})
@@ -127,7 +88,18 @@ def normalize_audit(sha, dataset, check, current, changes):
         if not isinstance(remark, str) or len(remark) > 4000 or text_problem(remark):
             raise ValueError("抽检备注须为 4000 字以内的有效文本")
         notes[key] = dict(fields, note=remark)
-    units, reasons = audit_selection(dataset, seed, percent, set(risk_ids))
+    requested = changes.get("selected_unit_ids")
+    if "selected_unit_ids" in changes:
+        if not isinstance(requested, list) or any(
+            not isinstance(key, str) or key not in known_units for key in requested
+        ):
+            raise ValueError("抽检选择须为当前版本的样本或配对编号")
+    else:
+        requested = selected_audit_units(current)
+        # Older callers explicitly saved a note rather than selecting a unit first.
+        requested = [*requested, *(key for key in submitted if has_review_note(notes[key]))]
+    units = list(dict.fromkeys(requested))
+    selected = set(units)
     config = inspection_rules.validation_config(dataset, check.get("profile"))
     existing = config.get("existing_recording_groups", [])
     existing = set(existing) if isinstance(existing, list) and all(isinstance(group, str) for group in existing) else set()
@@ -138,9 +110,9 @@ def normalize_audit(sha, dataset, check, current, changes):
             fields.append("cue")
         if row["pair_id"] and "contrast" not in fields:
             fields.append("contrast")
-    sample_count = sum(sample_unit(row) in reasons for row in dataset["samples"])
-    return {"seed": seed, "percent": percent, "risk_ids": risk_ids, "manual_risk_ids": sorted(set(raw_risks)),
-            "unit_ids": units, "reasons": reasons, "requirements": requirements,
+    sample_count = sum(sample_unit(row) in selected for row in dataset["samples"])
+    return {"selected_unit_ids": units, "unit_ids": units,
+            "reasons": {key: ["manual"] for key in units}, "requirements": requirements,
             "sample_count": sample_count, "notes": notes}
 
 
@@ -159,21 +131,21 @@ def carry_audit(previous, dataset, check):
     unchanged = {unit for unit, rows in units.items() if same_audit_context and rows == old_units.get(unit)}
     affected = [row for unit, rows in units.items() if unit not in unchanged for row in rows]
     if affected:
-        warning(check, "revision_needs_review", "此版本的台词、对照、录制信息或目标有变更，请重新核对涉及的样本和整组。", affected)
-    return {"seed": prior_audit["seed"], "percent": prior_audit["percent"],
-            "manual_risk_ids": [row["sample_id"] for row in dataset["samples"]
-                                if row["sample_id"] in prior_audit.get("manual_risk_ids", ())],
+        warning(check, "revision_needs_review", "此版本的台词、对照、录制信息或目标有变更，可查看受影响的样本和配对。", affected)
+    return {"selected_unit_ids": [],
             "notes": {unit: note for unit, note in prior_audit["notes"].items() if unit in unchanged}}
 
 
 def audit_problems(audit):
     notes = audit["notes"]
-    needs_revision = [key for key, entry in notes.items()
-                      if any(entry.get(field) == "revise" for field in AUDIT_FIELDS)]
+    needs_revision = []
     pending = []
     for key in audit["unit_ids"]:
         fields = audit.get("requirements", {}).get(key, AUDIT_FIELDS if key.startswith("pair:") else AUDIT_FIELDS[:2])
-        if key not in needs_revision and any(notes.get(key, {}).get(field) != "pass" for field in fields):
+        note = notes.get(key, {})
+        if any(note.get(field) == "revise" for field in fields):
+            needs_revision.append(key)
+        elif any(note.get(field) != "pass" for field in fields):
             pending.append(key)
     problems = []
     if needs_revision:
@@ -255,24 +227,15 @@ class WorkspaceStore:
         dataset, audit, check = map(json.loads, (row["raw"], row["audit_json"], row["check_json"]))
         sha = row["sha"]
         profile = self._profile(db, sha)
-        if check.get("rule_version") != inspection_rules.RULE_VERSION:
+        released = self._released_batch(db, sha, row["audit_json"], audit, profile)
+        outdated = check.get("rule_version") != inspection_rules.RULE_VERSION
+        if outdated:
             refreshed = inspection(self.root / ".inspection-reference", dataset, sha, profile)
             refreshed["warnings"].extend(item for item in check["warnings"]
                                          if item["code"] == "revision_needs_review")
             check = inspection_rules.refresh_findings(refreshed)
-            audit = normalize_audit(sha, dataset, check, audit, {})
-        released = db.execute("SELECT batch_id FROM batches WHERE sha = ? AND audit_json = ? "
-                              "ORDER BY created_at DESC, batch_id DESC LIMIT 1",
-                              (sha, row["audit_json"])).fetchone()
-        if not released and not profile:
-            for candidate in db.execute("SELECT batch_id, audit_json FROM batches WHERE sha = ? "
-                                        "ORDER BY created_at DESC, batch_id DESC", (sha,)):
-                original = json.loads(candidate["audit_json"])
-                if "requirements" not in original and all(
-                    original.get(key) == audit.get(key) for key in ("seed", "percent", "notes")
-                ):
-                    released = candidate
-                    break
+        if not released and (outdated or "selected_unit_ids" not in audit):
+            audit = normalize_audit(dataset, check, audit, {})
         if released:
             status = "released"
         elif check["errors"] or check["target_status"] == "unconfirmed" or "annotations" in dataset:
@@ -286,6 +249,20 @@ class WorkspaceStore:
                 "profiles": inspection_rules.profile_choices(),
                 "released_batch": released["batch_id"] if released else None,
                 "imported_at": row["imported_at"]}
+
+    @staticmethod
+    def _released_batch(db, sha, audit_json, audit, profile):
+        released = db.execute("SELECT batch_id FROM batches WHERE sha = ? AND audit_json = ? "
+                              "ORDER BY created_at DESC, batch_id DESC LIMIT 1", (sha, audit_json)).fetchone()
+        if not released and not profile:
+            for candidate in db.execute("SELECT batch_id, audit_json FROM batches WHERE sha = ? "
+                                        "ORDER BY created_at DESC, batch_id DESC", (sha,)):
+                original = json.loads(candidate["audit_json"])
+                if "requirements" not in original and all(
+                    original.get(key) == audit.get(key) for key in ("seed", "percent", "notes")
+                ):
+                    return candidate
+        return released
 
     @staticmethod
     def _profile(db, sha):
@@ -348,20 +325,25 @@ class WorkspaceStore:
                 profile = prior[2]
                 db.execute("INSERT INTO acceptance_profiles VALUES (?, ?)", (sha, json_bytes(profile)))
             report = inspection(self.root / ".inspection-reference", dataset, sha, profile)
+            frozen_audit = None
             if previous:
                 current_audit = json.loads(previous["audit_json"])
+                if self._released_batch(db, sha, previous["audit_json"], current_audit, profile):
+                    frozen_audit = previous["audit_json"]
                 report["warnings"].extend(item for item in json.loads(previous["check_json"])["warnings"]
                                           if item["code"] == "revision_needs_review")
             else:
                 released = db.execute("SELECT audit_json FROM batches WHERE sha = ? "
                                       "ORDER BY created_at DESC, batch_id DESC LIMIT 1", (sha,)).fetchone()
-                current_audit = (json.loads(released["audit_json"]) if released else
-                                 carry_audit(prior, dataset, report))
+                if released:
+                    frozen_audit = released["audit_json"]
+                current_audit = {} if released else carry_audit(prior, dataset, report)
             inspection_rules.refresh_findings(report)
-            audit = normalize_audit(sha, dataset, report, current_audit, {})
+            audit_json = (frozen_audit if frozen_audit is not None
+                          else json_bytes(normalize_audit(dataset, report, current_audit, {})))
             sequence = db.execute("SELECT COALESCE(MAX(sequence), 0) + 1 FROM recent").fetchone()[0]
             db.execute("INSERT OR REPLACE INTO recent VALUES (?, ?, ?, ?, ?, ?, ?)",
-                       (sha, raw, filename, json_bytes(report), json_bytes(audit), timestamp(), sequence))
+                       (sha, raw, filename, json_bytes(report), audit_json, timestamp(), sequence))
             db.execute("DELETE FROM recent WHERE sha IN (SELECT sha FROM recent ORDER BY sequence DESC LIMIT -1 OFFSET ?)",
                        (MAX_HISTORY,))
             return self._record(db, self._read(db, sha))
@@ -374,7 +356,9 @@ class WorkspaceStore:
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             record = self._record(db, self._read(db, sha))
-            audit = normalize_audit(sha, record["dataset"], record["check"], record["audit"], payload)
+            if record["released_batch"]:
+                raise ValueError("已放行的抽检记录不能编辑")
+            audit = normalize_audit(record["dataset"], record["check"], record["audit"], payload)
             db.execute("UPDATE recent SET audit_json = ?, check_json = ? WHERE sha = ?",
                        (json_bytes(audit), json_bytes(record["check"]), sha))
             return self._record(db, self._read(db, sha))
@@ -400,7 +384,7 @@ class WorkspaceStore:
             prior_audit = record["audit"]
             if inspection_rules.declared_targets(dataset["config"]) != profile["targets"]:
                 prior_audit = {**prior_audit, "notes": {}}
-            audit = normalize_audit(sha, dataset, check, prior_audit, {})
+            audit = normalize_audit(dataset, check, prior_audit, {})
             db.execute("INSERT INTO acceptance_profiles VALUES (?, ?)", (sha, json_bytes(profile)))
             db.execute("UPDATE recent SET audit_json = ?, check_json = ? WHERE sha = ?",
                        (json_bytes(audit), json_bytes(check), sha))
@@ -427,12 +411,25 @@ class WorkspaceStore:
     def preview(self, sha, roster):
         return self._preview(self.get_dataset(sha), roster)[0]
 
+    @staticmethod
+    def _release_workbook(directory, metadata, sha):
+        data = (directory / "recording-list.xlsx").read_bytes()
+        if (metadata.get("sha") != sha or metadata.get("workbook_sha256") != sha256(data).hexdigest()
+                or sha256((directory / "dataset.json").read_bytes()).hexdigest() != sha):
+            raise ValueError("已保存的录制批次未通过完整性检查")
+        return data
+
     def release(self, sha, roster):
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = self._read(db, sha)
             record = self._record(db, row)
             preview, mapping, roster_data = self._preview(record, roster)
+            if released := record["released_batch"]:
+                directory = self.batch_path(released)
+                metadata = json.loads((directory / "release.json").read_bytes())
+                if metadata.get("roster") == roster_data:
+                    return released, self._release_workbook(directory, metadata, sha)
             if preview["errors"]:
                 raise ValueError("录制清单未放行：" + "；".join(preview["errors"]))
             signature = json_bytes({"sha": sha, "audit": record["audit"], "roster": roster_data,
@@ -442,10 +439,7 @@ class WorkspaceStore:
             if directory.exists():
                 directory = self.batch_path(identity)
                 metadata = json.loads((directory / "release.json").read_bytes())
-                data = (directory / "recording-list.xlsx").read_bytes()
-                if (metadata.get("sha") != sha or metadata.get("workbook_sha256") != sha256(data).hexdigest()
-                        or sha256((directory / "dataset.json").read_bytes()).hexdigest() != sha):
-                    raise ValueError("已保存的录制批次未通过完整性检查")
+                data = self._release_workbook(directory, metadata, sha)
             else:
                 data = recording_xlsx(preview["rows"])
                 metadata = {"batch_id": identity, "sha": sha, "created_at": timestamp(),

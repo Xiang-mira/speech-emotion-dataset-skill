@@ -5,7 +5,7 @@ flowchart TB
     request["一句采录需求"] --> skill["Skill 生成采录数据"]
     skill --> draft["独立 dataset.json"]
     skill --> page["dataset.inspector.html<br/>打开即显示本批数据"]
-    skill -->|已关联工作台时自动登记同一版本| detector["检测器平台<br/>自动核验与人工抽检"]
+    skill -->|已关联工作台时自动登记同一版本| detector["检测器平台<br/>全批自动核验，人工抽检按需点选"]
     draft -.手动导入已有 JSON.-> detector
     detector --> accepted{"质检通过并放行？"}
     accepted -->|有问题| revise["修订 JSON 后重新同步"]

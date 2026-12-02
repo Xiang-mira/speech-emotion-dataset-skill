@@ -42,7 +42,7 @@
     <text class="sequence" x="47" y="224" text-anchor="middle">2</text>
     <use href="#card" y="175"/>
     <text class="stage" x="106" y="206">检测器平台</text>
-    <text class="body" x="106" y="231">自动核验配额、文本和配对，再做人工抽检</text>
+    <text class="body" x="106" y="231">自动核验配额、文本和配对，按需点选抽检</text>
     <text class="body" x="106" y="252">有问题时修订 JSON，重新同步检查</text>
     <use href="#output" y="187"/>
     <text class="output-title" x="607" y="210">放行后导出录制清单.xlsx</text>
