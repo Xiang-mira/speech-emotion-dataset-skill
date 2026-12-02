@@ -1,16 +1,16 @@
 flowchart TB
     accTitle: 语音情绪评测集工作流
-    accDescr: 先生成待录 JSON，再检测和人工核对。有问题则修订复检，通过后录音。录音经过双人听审和分歧复核后生成定稿 JSON。定稿、录音和接收要求用于导出评分清单。
+    accDescr: 生成待录 JSON，完成录前质检后导出 XLSX。录制平台回传 WAV ZIP，按编号归位后由两人独立听审。复核分歧并交付定稿和音频。
 
-    subgraph A["采录设计"]
+    subgraph A["录前质检"]
         direction LR
-        need["一句业务需求"] --> design["确定场景、标签和配额<br/>编写录制文本和表演提示<br/>生成待录 JSON"]
-        design --> plan["采录数据与配额<br/>dataset.json"]
+        need["一句业务需求"] --> design["生成待录 JSON 与录制文本<br/>检测与人工抽检<br/>修订复检并确认通过"]
+        design --> plan["录制平台单页工作簿<br/>录制清单.xlsx"]
     end
 
     subgraph B["听审定稿"]
         direction LR
-        wav["采录 JSON 与 WAV"] --> review["两人独立听审，检查音质<br/>有分歧则复核<br/>核验后生成定稿 JSON"]
+        wav["获批 JSON 与 WAV ZIP"] --> review["按样本编号归位，检查音质<br/>两人独立听审，复核分歧<br/>核验后生成定稿 JSON"]
         review --> gold["人工金标和原始记录<br/>dataset.final.json · audit.csv"]
     end
 
@@ -20,7 +20,7 @@ flowchart TB
         verify --> manifest["评分清单与配套录音<br/>manifest.jsonl · WAV"]
     end
 
-    A -->|"检测与人工核对，有问题先修订复检，通过后录音"| B
+    A -->|"录制平台回传 WAV ZIP"| B
     B -->|"人工定稿后"| C
 
     classDef input fill:#ffffff,stroke:#94b6a6,color:#193f32,stroke-width:1.4px;

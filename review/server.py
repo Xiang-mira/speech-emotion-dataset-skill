@@ -14,7 +14,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from store import ReviewError, ReviewStore
+if __package__:
+    from .store import ReviewError, ReviewStore
+else:
+    from store import ReviewError, ReviewStore
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -62,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
         error = self.store.audio_error(sid)
         if error:
             raise ReviewError(error, 404)
-        with self.store.paths[sid].open("rb") as f:
+        with self.store.playback_path(sid).open("rb") as f:
             size = os.fstat(f.fileno()).st_size
             start, end = 0, size - 1
             header = self.headers.get("Range")

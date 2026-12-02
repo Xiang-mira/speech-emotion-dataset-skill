@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="872" height="460" viewBox="0 0 872 460" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">语音情绪评测集工作流程</title>
-  <desc id="desc">先生成待录 JSON，再检测和人工核对。有问题则修订复检，通过后录音。录音经过双人听审和分歧复核后生成定稿 JSON。定稿、录音和接收要求用于导出评分清单。</desc>
+  <desc id="desc">生成待录 JSON，完成录前质检后导出 XLSX。录制平台回传 WAV ZIP，按编号归位后由两人独立听审。复核分歧并交付定稿和音频。</desc>
   <style>
     text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; fill: #193c30; }
     .heading { font-size: 16px; font-weight: 600; fill: #35594a; }
@@ -24,31 +24,31 @@
     <text x="604" y="31">本步交付</text>
   </g>
 
-  <g aria-label="采录设计">
+  <g aria-label="录前质检">
     <rect class="card" x="16" y="48" width="840" height="102" rx="12"/>
-    <text class="stage" x="39" y="86">采录设计</text>
+    <text class="stage" x="39" y="86">录前质检</text>
     <text class="material" x="39" y="119">一句业务需求</text>
     <use href="#right" x="240" y="100"/>
-    <text class="action" x="287" y="80">确定场景、标签和配额</text>
-    <text class="action" x="287" y="107">编写录制文本和表演提示</text>
-    <text class="action" x="287" y="134">生成待录 JSON</text>
+    <text class="action" x="287" y="80">生成待录 JSON 与录制文本</text>
+    <text class="action" x="287" y="107">检测与人工抽检</text>
+    <text class="action" x="287" y="134">修订复检并确认通过</text>
     <use href="#right" x="544" y="100"/>
     <rect class="output" x="582" y="59" width="263" height="80" rx="8"/>
-    <text class="result" x="604" y="94">采录数据与配额</text>
-    <text class="file" x="604" y="119">dataset.json</text>
+    <text class="result" x="604" y="94">录制平台单页工作簿</text>
+    <text class="file" x="604" y="119">录制清单.xlsx</text>
   </g>
-  <g aria-label="检测和人工核对，有问题则修订复检，通过后录音">
+  <g aria-label="录制平台回传 WAV ZIP">
     <use href="#down" x="47" y="154"/>
-    <text class="handoff" x="64" y="170">检测和人工核对 → 有问题先修订复检 → 通过后录音</text>
+    <text class="handoff" x="64" y="170">录制平台回传 WAV ZIP</text>
   </g>
 
   <g aria-label="听审定稿">
     <rect class="card" x="16" y="179" width="840" height="123" rx="12"/>
     <text class="stage" x="39" y="227">听审定稿</text>
-    <text class="material" x="39" y="260">采录 JSON 与 WAV</text>
+    <text class="material" x="39" y="260">获批 JSON 与 WAV ZIP</text>
     <use href="#right" x="240" y="241"/>
-    <text class="action" x="287" y="222">两人独立听审，检查音质</text>
-    <text class="action" x="287" y="249">有分歧则复核</text>
+    <text class="action" x="287" y="222">按样本编号归位，检查音质</text>
+    <text class="action" x="287" y="249">两人独立听审，复核分歧</text>
     <text class="action" x="287" y="276">核验后生成定稿 JSON</text>
     <use href="#right" x="544" y="241"/>
     <rect class="output" x="582" y="200" width="263" height="81" rx="8"/>

@@ -112,7 +112,7 @@ function msg(text="", bad=false) {
   $("message").hidden = !text;
 }
 async function request(path, payload) {
-  const response = await fetch(path, payload === undefined ? {cache:"no-store"} : {
+  const response = await fetch(path.slice(1), payload === undefined ? {cache:"no-store"} : {
     method:"POST", headers:{"Content-Type":"application/json","X-Review-Role":state.role}, body:JSON.stringify(payload)
   });
   let data;
@@ -234,7 +234,7 @@ function renderBottom() {
   if(state.phase==="review") {
     const links=el("div",undefined,"actions");
     for(const [txt,path] of [["下载定稿清单","/final.csv"],["下载审核记录","/audit.csv"]]) {
-      const a=el("a",txt,"download"); a.href=path; a.download=path.slice(1); links.append(a);
+      const a=el("a",txt,"download"); a.href=path.slice(1); a.download=path.slice(1); links.append(a);
     }
     b.append(el("h2","导出"),links);
     const groups=Object.entries(state.group_summary||{});
@@ -302,7 +302,7 @@ function render() {
   const url=s&&!s.audio_error?s.audio_url:"";
   const audio=$("audio");
   if(activeAudio!==url) {
-    audio.pause(); if(url) audio.src=url; else audio.removeAttribute("src"); audio.load(); activeAudio=url;
+    audio.pause(); if(url) audio.src=url.slice(1); else audio.removeAttribute("src"); audio.load(); activeAudio=url;
   }
   if(s) {
     $("sample").textContent=s.sample_id;$("badge").textContent=status(s); audio.hidden=!url;

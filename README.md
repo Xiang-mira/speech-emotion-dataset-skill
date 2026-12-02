@@ -2,7 +2,7 @@
 
 把想检验的问题告诉 `speech-emotion-dataset`，即可生成包含录制文本、语气提示和配额的 `dataset.json`。用离线检测器复核场景覆盖和同句配对，听审完成后产出带人工金标的 `dataset.final.json`。
 
-[首次安装](#首次安装与使用) · [下载离线检测器](skills/speech-emotion-dataset/assets/speech_emotion_dataset_inspector.html?raw=true) · [下载六条示例 JSON](examples/home-recording-list/dataset.json?raw=true) · [双人听审说明](review/README.md)
+[首次安装](#首次安装与使用) · [采录与听审工作台](workspace/README.md) · [下载离线检测器](skills/speech-emotion-dataset/assets/speech_emotion_dataset_inspector.html?raw=true) · [下载六条示例 JSON](examples/home-recording-list/dataset.json?raw=true)
 
 ## 工作流程
 
@@ -10,7 +10,7 @@
 
 1. **生成待录数据集。** 用 Skill 生成 `dataset.json`，保存录制文本、朗读预设、表演提示和配对关系。
 2. **录制前质检。** 把 JSON 导入检测器，处理自动检查发现的错误，再人工核对台词是否自然、提示是否可执行、同一句话能否演出两种情绪。有问题时按样本编号修订 `dataset.json`，重新导入并复检。修改了同句对照时，整组复检。
-3. **录制和听审。** 确认最新版通过检查后，按该版本分派录音。收到 WAV 后检查音质，由两人独立听审，有分歧再复核，最终生成定稿 JSON。
+3. **录制和听审。** 工作台按通过版本导出八列单页 XLSX，上传录制平台。完成录制后把平台回包 WAV ZIP 导入工作台，按编号归位并检查音质。两人独立听审、复核分歧后生成定稿 JSON。[采录与听审工作台](workspace/README.md)
 
 <picture>
   <source media="(max-width: 650px)" srcset="./docs/workflow-mobile.svg">
@@ -75,13 +75,12 @@ $skill-installer 请从 https://github.com/Xiang-mira/speech-emotion-dataset-ski
 
 > $speech-emotion-dataset 请在本项目的 my-first-eval 目录生成家庭语音助手采录数据 dataset.json。灯光状态和物品位置各一条中性，再各做一组同人同句的开心、惊讶对照，写好录制文本和表演提示，并核验配额与配对。
 
-生成后，将 `my-first-eval/dataset.json` 拖入离线检测器。核对样本详情和对照组，有问题则修订并重新导入。录前质检通过后，可用下方的 `recording-list` 命令按通过的版本导出 Excel 可打开的 CSV。
+生成后，将 `my-first-eval/dataset.json` 导入检测器。核对样本详情和对照组，有问题则修订并重新导入。需要向录制平台交付时，从管理工作台完成审核、填写人员对照，并下载单页 XLSX。[工作台使用说明](workspace/README.md)
 
 需要自行复验时，在 `voice-eval-work` 项目根目录运行下面的命令。macOS 或 Linux 将开头的 `py -3` 换为 `python3`。
 
 ```sh
 py -3 .agents/skills/speech-emotion-dataset/scripts/pipeline.py check --project my-first-eval
-py -3 .agents/skills/speech-emotion-dataset/scripts/pipeline.py recording-list --project my-first-eval --out my-first-eval/recording-list.csv
 ```
 
 对上面的示例，核验应返回 `ok: true`、`records: 6`、`unique_texts: 4`、`pairs: 2`。换需求后，分别对照新配额检查任务数、不同文本数和配对组数。例如每个场景再加一条独立的中性表达，三项就变成 8、6、2。录制前即可完成这一步。拿到 WAV 后，如需组织双人听审，再按下一节启动网页。

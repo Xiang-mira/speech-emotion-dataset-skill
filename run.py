@@ -45,10 +45,20 @@ def main():
     demo.add_argument("--mode", choices=("joint", "third"), default="joint")
     review = commands.add_parser("review", help="打开自己的项目目录")
     review.add_argument("--project", required=True, type=Path)
+    workspace = commands.add_parser("workspace", help="打开数据质检、XLSX 导出与 ZIP 听审工作台")
+    workspace.add_argument("--storage", type=Path, default=ROOT / "work" / "workspace")
+    workspace.add_argument("--port", type=int, default=8767)
+    workspace.add_argument("--review-port", type=int, default=8768)
+    workspace.add_argument("--review-url", help="团队内网反向代理的 HTTPS 根地址")
     for command in (demo, review):
         command.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     try:
+        if args.command == "workspace":
+            from workspace.server import serve
+
+            serve(args.storage.resolve(), args.port, args.review_port, args.review_url)
+            return 0
         project = demo_project(args.mode) if args.command == "demo" else args.project.resolve()
     except (OSError, ValueError) as error:
         parser.exit(1, str(error) + "\n")

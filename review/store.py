@@ -94,6 +94,9 @@ class ReviewStore:
         self.errors = {}
         self.digests = {}
         self.stats = {}
+        self.playback_files = {}
+        self.playback_stats = {}
+        self.playback_digests = {}
         used_paths = {}
         if self.show_text and "text" not in project.fields:
             raise ReviewError(f"{project.path.name} 缺少 text")
@@ -138,6 +141,7 @@ class ReviewStore:
             if not self.errors[sample_id]:
                 self.digests[sample_id] = audio_digest(candidate)
                 self.stats[sample_id] = self.signature(candidate)
+        self.load_playback()
         self.directory = self.root / ".review"
         self.directory.mkdir(mode=0o700, exist_ok=True)
         self.dbpath = self.directory / "review.sqlite3"
@@ -147,6 +151,34 @@ class ReviewStore:
     def signature(path):
         stat = path.stat()
         return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+    def load_playback(self):
+        receipt = self.root / "recordings.json"
+        if not receipt.is_file():
+            return
+        try:
+            items = _PIPELINE.read_json(receipt)["samples"]
+            for item in items:
+                sid = item["sample_id"]
+                if sid not in self.rows:
+                    raise ValueError("版本清单包含未知样本")
+                if self.digests.get(sid) != item["sha256"]:
+                    self.errors[sid] = "原始 WAV 与入库版本指纹不一致"
+                if "playback" in item:
+                    path = _PIPELINE.local_wav(self.root, item["playback"])
+                    if path.parent != self.root / ".review-audio":
+                        raise ValueError("试听文件路径不在听审目录内")
+                    if not path.is_file() or audio_digest(path) != item["playback_sha256"]:
+                        self.errors[sid] = "指定通道的试听 WAV 与入库版本不一致"
+                    else:
+                        self.playback_files[sid] = path
+                        self.playback_stats[sid] = self.signature(path)
+                        self.playback_digests[sid] = item["playback_sha256"]
+        except (OSError, TypeError, KeyError, ValueError) as exc:
+            raise ReviewError(f"无法读取音频入库版本：{exc}") from exc
+
+    def playback_path(self, sample_id):
+        return self.playback_files.get(sample_id, self.paths[sample_id])
 
     def audio_error(self, sample_id):
         original = self.errors[sample_id]
@@ -161,6 +193,15 @@ class ReviewStore:
                 if audio_digest(path) != self.digests[sample_id]:
                     return "音频内容已改变，请在新项目版本中重新核对"
                 self.stats[sample_id] = current
+            if sample_id in self.playback_files:
+                preview = self.playback_files[sample_id]
+                if preview.resolve() != preview:
+                    return "试听路径已改变，请在新项目版本中重新核对"
+                preview_stat = self.signature(preview)
+                if preview_stat != self.playback_stats[sample_id]:
+                    if audio_digest(preview) != self.playback_digests[sample_id]:
+                        return "试听音频已改变，请重新生成指定通道的试听文件"
+                    self.playback_stats[sample_id] = preview_stat
         except OSError:
             return "音频文件无法打开"
         return ""
@@ -211,6 +252,36 @@ class ReviewStore:
                     "INSERT OR IGNORE INTO roles(role,token) VALUES (?,?)",
                     (role, secrets.token_urlsafe(32)),
                 )
+
+    def carry_forward(self, previous, sample_ids):
+        """Keep unchanged original votes and final decisions in a revision."""
+        def material(rows, sid):
+            return {key: value for key, value in rows[sid].items() if value != ""}
+
+        keep = {
+            sid for sid in sample_ids
+            if sid in self.rows and sid in previous.rows
+            and material(self.rows, sid) == material(previous.rows, sid)
+            and self.digests.get(sid) == previous.digests.get(sid)
+            and not self.audio_error(sid) and not previous.audio_error(sid)
+        }
+        if not keep:
+            return
+        with previous.database() as old, self.database(write=True) as new:
+            for table in ("votes", "decisions"):
+                records = [tuple(row) for row in old.execute(f"SELECT * FROM {table}") if row["sid"] in keep]
+                if records:
+                    placeholders = ",".join("?" for _ in records[0])
+                    new.executemany(f"INSERT INTO {table} VALUES ({placeholders})", records)
+            history = [
+                tuple(row) for row in old.execute(
+                    "SELECT time,role,sid,action,detail FROM events ORDER BY event_id"
+                ) if row["sid"] in keep
+            ]
+            new.executemany("INSERT INTO events(time,role,sid,action,detail) VALUES (?,?,?,?,?)", history)
+            self.event(new, "system", "", "carry_forward", {
+                "previous_revision": previous.root.name, "sample_ids": sorted(keep),
+            })
 
     def credentials(self):
         with self.database() as db:
@@ -330,11 +401,12 @@ class ReviewStore:
                 for sid, label in matches:
                     if self.audio_error(sid):
                         continue
-                    db.execute(
-                        "INSERT INTO decisions VALUES (?,?,?,'双人独立初审一致',1,'final',?)",
+                    cursor = db.execute(
+                        "INSERT OR IGNORE INTO decisions VALUES (?,?,?,'双人独立初审一致',1,'final',?)",
                         (sid, label, "pass", encode(list(REVIEWERS))),
                     )
-                    self.event(db, "system", sid, "agreement", {"label": label, "version": 1})
+                    if cursor.rowcount:
+                        self.event(db, "system", sid, "agreement", {"label": label, "version": 1})
 
     @staticmethod
     def decision(record):
@@ -448,7 +520,7 @@ class ReviewStore:
                     group_count["agree_valid"] += int(not disagreement)
                 group_count["finalized"] += int(has_gold)
             samples.append(sample)
-        return {
+        result = {
             "role": role,
             "labels": self.labels,
             "review_mode": self.mode,
@@ -459,6 +531,69 @@ class ReviewStore:
             "counts": dict(totals),
             "samples": samples,
             "group_summary": group_totals,
+        }
+        if visible:
+            result["agreement"] = self.initial_agreement(samples)
+        return result
+
+    def initial_agreement(self, samples):
+        summary = Counter(
+            both_valid=0, agree_valid=0, emotion_disagreements=0, quality_disagreements=0,
+            uncertain=0, needs_rerecord=0, pending=0, valid_gold=0, target_pairs=0,
+            covered_target_pairs=0, planned_pairs=0, complete_gold_pairs=0,
+        )
+        matrix = {label: dict.fromkeys(self.labels, 0) for label in self.labels}
+        by_scene, by_group, paired = {}, {}, {}
+        for item in samples:
+            sid = item["sample_id"]
+            row = self.rows[sid]
+            a, b = (item["votes"][role] for role in REVIEWERS)
+            both = all(v["quality"] == "pass" and v["label"] in self.labels for v in (a, b))
+            agree = both and a["label"] == b["label"]
+            final = item["final"]
+            gold = (final["status"] == "final" and not item["audio_error"]
+                    and final["quality"] == "pass" and final["label"] in self.labels)
+            summary["both_valid"] += int(both)
+            summary["agree_valid"] += int(agree)
+            summary["emotion_disagreements"] += int(both and not agree)
+            summary["quality_disagreements"] += int(a["quality"] != b["quality"])
+            summary["uncertain"] += int("uncertain" in (a["quality"], b["quality"]))
+            rejected = bool(item["audio_error"]) or final["status"] == "final" and final["quality"] == "reject"
+            summary["needs_rerecord"] += int(rejected)
+            summary["pending"] += int(not gold and not rejected)
+            summary["valid_gold"] += int(gold)
+            if both:
+                matrix[a["label"]][b["label"]] += 1
+            for key, groups in (("scene", by_scene), ("group", by_group)):
+                count = groups.setdefault(row.get(key, ""), Counter(total=0, both_valid=0, agree_valid=0, valid_gold=0))
+                count.update(total=1, both_valid=int(both), agree_valid=int(agree), valid_gold=int(gold))
+            if row.get("pair_id"):
+                paired.setdefault(row["pair_id"], []).append((row.get("intended_label", ""), final["label"] if gold else ""))
+        summary["planned_pairs"] = len(paired)
+        for pairs in paired.values():
+            if len(pairs) != 2:
+                continue
+            presets = {p[0] for p in pairs}
+            golds = {p[1] for p in pairs}
+            summary["complete_gold_pairs"] += int("" not in golds and len(golds) == 2)
+            if len(presets) == 2 and "" not in presets:
+                summary["target_pairs"] += 1
+                summary["covered_target_pairs"] += int(presets == golds)
+        denominator = summary["both_valid"]
+        return {
+            **summary,
+            "initial_agreement_rate": summary["agree_valid"] / denominator if denominator else None,
+            "confusion": matrix, "by_scene": by_scene, "by_group": by_group,
+        }
+
+    def manager_summary(self):
+        view = self.state("r1")
+        with self.database() as db:
+            counts = {r["role"]: r["n"] for r in db.execute("SELECT role, COUNT(*) AS n FROM votes GROUP BY role")}
+        return {
+            "phase": view["phase"], "total": len(self.rows), "finished": view["finished"],
+            "progress": {role: {"submitted": counts.get(role, 0)} for role in REVIEWERS},
+            "agreement": view.get("agreement"),
         }
 
     def export(self, role, audit=False):
