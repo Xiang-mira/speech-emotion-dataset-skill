@@ -1,15 +1,44 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>170 条中文语音情绪评测集 · 公开演示</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中文语音情绪评测集 · 公开示例</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#eff6f0;color:#173c30;font:16px/1.65 system-ui,sans-serif}
-main{max-width:42rem;margin:8vh auto;padding:clamp(20px,5vw,44px);background:white;border:1px solid #c4daca;
-border-radius:16px}h1{line-height:1.2;margin-top:0}a{color:#174c38;font-weight:650}nav{display:flex;gap:10px;flex-wrap:wrap}
-nav a{display:block;padding:9px 14px;background:#e6f1e7;border:1px solid #c4daca;border-radius:8px;text-decoration:none}
+main{width:min(44rem,calc(100% - 32px));margin:clamp(24px,8vh,72px) auto}
+h1,h2{line-height:1.25;margin:0 0 10px}
+h1{font-size:clamp(1.8rem,5vw,2.5rem)}
+h2{font-size:1.25rem}
+p{margin:0 0 14px}
+section{margin-top:16px;padding:clamp(16px,4vw,26px);background:#fff;border:1px solid #c4daca;border-radius:12px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.actions a{padding:7px 12px;background:#e6f1e7;color:#174c38;border:1px solid #c4daca;border-radius:7px;text-decoration:none;font-weight:650}
+.actions .primary{background:#19543e;border-color:#19543e;color:white}
+a:focus-visible{outline:3px solid #367d57;outline-offset:3px}
 </style>
+</head>
+<body>
 <main>
-<h1>170 条中文语音情绪评测集</h1>
-<p>公开演示沿用七类情绪与三组配额。台词为演示文本，音频为合成普通话。听审练习保存在当前浏览器。</p>
-<nav aria-label="示例入口"><a href="inspect/">查看检测器</a><a href="review/">体验双人听审</a><a href="dataset.json">查看样例 JSON</a></nav>
+  <h1>中文语音情绪评测集</h1>
+  <section aria-labelledby="draft">
+    <h2 id="draft">170 条待录数据</h2>
+    <p>普通组 140 条，七类各 20 条。另有 15 组同句对照，共 30 条。可核对录制文本、表演提示和规则命中的风险。</p>
+    <div class="actions">
+      <a class="primary" href="ser-170/">打开检测页</a>
+      <a href="ser-170/dataset.json" download="dataset.json">下载 dataset.json</a>
+      <a href="https://github.com/Xiang-mira/speech-emotion-dataset-skill/blob/main/examples/ser-170/prompt.md">查看生成提示词</a>
+    </div>
+  </section>
+  <section aria-labelledby="demo">
+    <h2 id="demo">双人听审演示</h2>
+    <p>使用配套合成普通话体验播放、独立听审和分歧复核。练习记录保存在当前浏览器。</p>
+    <div class="actions">
+      <a href="review/">打开听审演示</a>
+      <a href="inspect/">查看演示台词</a>
+    </div>
+  </section>
 </main>
+</body>
 </html>
