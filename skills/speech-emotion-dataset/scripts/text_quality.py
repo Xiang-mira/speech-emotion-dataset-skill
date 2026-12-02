@@ -25,16 +25,28 @@ SCRIPT_FIELD = re.compile(
 STAGE_NOTE = re.compile(
     r"[（(\[【〔]([^）)\]】〕\r\n]{1,24})[）)\]】〕]",
 )
-STAGE_ACTION = re.compile(r"停顿|降调|提音|压低|低声|小声|提高音量|重读|拖长|叹气|吸气|放慢|语速|笑着|带哭腔")
+STAGE_ACTION = re.compile(
+    r"停顿|降调|提音|压低|低声|小声|提高音量|重读|拖长|叹气|吸气|放慢|语速|笑着|带哭腔"
+    r"|摊手|摆手|挥手|摇头|点头|皱眉|撇嘴|捂脸|翻白眼|咳嗽|哽咽|清嗓|沉默|停一下|顿一下|冷笑|苦笑|大笑|哭泣|哭着"
+)
 ASSISTANT_PHRASES = ("作为一个语言模型", "作为一名人工智能", "作为AI助手", "根据您的需求",
                      "很高兴为您服务", "很荣幸为您", "感谢您的提问", "尊敬的用户")
 FORMAL_MARKERS = ("首先", "其次", "综上所述", "与此同时", "敬请", "特此", "请务必",
-                  "在此说明", "具体如下", "以下内容", "为确保", "以便更好地")
-GENERIC_CUES = ("自然朗读", "自然表达", "正常朗读", "按相应语气朗读", "按照要求朗读")
+                  "在此说明", "具体如下", "以下内容", "为确保", "以便更好地",
+                  "依据", "对其", "后续操作", "相关事项", "予以", "进行处置", "按规定流程", "操作规范", "依照规定")
+GENERIC_CUES = ("自然朗读", "自然表达", "正常朗读", "按相应语气朗读", "按照要求朗读",
+                "有感情地朗读", "带感情朗读", "有感情地读", "带感情地读", "用对应情绪朗读",
+                "有感情地说", "注意语气", "注意感情", "自然一点", "语调自然", "语速自然",
+                "按预设情绪读", "按情绪朗读")
 EMOTION_HINTS = {
     "开心": ("高兴", "快乐"), "悲伤": ("伤心", "难过"), "愤怒": ("气愤",),
     "害怕": ("恐惧",), "厌恶": ("嫌恶", "反感"), "惊讶": ("吃惊", "诧异"),
 }
+EXPLICIT_FEELING = re.compile(
+    r"我(?:现在|刚才|当时)?(?:真的|真|特别|实在|最|很|太|好|有点|有些|挺|非常)"
+    r"(?:讨厌|厌烦|[怕慌烦气](?=[。！？!?，,、；;：:\s]|$))"
+    r"|[气吓烦急乐愁]死我了|我[气吓烦急乐愁]死了"
+)
 
 
 def normalized(value):
@@ -122,9 +134,10 @@ def text_findings(rows, config):
         if keywords.get("context"):
             add("label_boundary_review", "字面与标签重合，请核对是否为固定词或跨句巧合。",
                 row, keywords["context"])
-        implicit = label_findings(text, hints).get("direct")
+        implicit = label_findings(text, hints).get("direct", [])
+        implicit += [evidence(text, *match.span()) for match in EXPLICIT_FEELING.finditer(text)]
         if implicit:
-            add("emotion_word_review", "台词包含可能直接暗示情绪的词，请核对是否影响语气辨别。",
+            add("emotion_word_review", "台词包含可能直接暗示情绪的词或情绪自述，请核对是否影响语气辨别。",
                 row, implicit)
         markup = [evidence(text, *match.span()) for match in SCRIPT_FIELD.finditer(text)]
         if markup:
@@ -143,15 +156,15 @@ def text_findings(rows, config):
                 word = normalized(term)
                 index = compact_text.index(word)
                 spans.append(evidence(text, offsets[index], offsets[index + len(word) - 1] + 1))
-            add("written_register", "命中助手套话或多处书面连接语，请按所属场景判断是否像自然口语。",
+            add("written_register", "命中助手套话或多处书面用语，请按所属场景判断是否像自然口语。",
                 row, spans)
         cue_key = normalized(cue)
         if len(cue_key) >= 8 and cue_key in compact_text:
             index = compact_text.index(cue_key)
             add("cue_inside_text", "表演提示的文字也出现在台词中，请核对是否混入朗读内容。",
                 row, [evidence(text, offsets[index], offsets[index + len(cue_key) - 1] + 1)])
-        if cue_key and (cue_key in generic_cues or cue_key == normalized(row.get("intended_label", ""))):
-            add("generic_cue", "提示仅重复标签或要求自然朗读，请确认录制人是否需要更具体的指导。",
+        if cue_key and (cue_key.removeprefix("请") in generic_cues or cue_key == normalized(row.get("intended_label", ""))):
+            add("generic_cue", "提示仅重复标签或笼统要求，请核对是否给出了具体可执行的读法。",
                 row, [evidence(cue, 0, len(cue), "cue")])
 
     for pair in pairs.values():

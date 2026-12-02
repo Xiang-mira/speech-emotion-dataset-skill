@@ -6,10 +6,11 @@ from itertools import combinations
 import json
 
 
-RULE_VERSION = "2.0"
+RULE_VERSION = "2.1"
 EMOTIONS = ("开心", "悲伤", "愤怒", "害怕", "厌恶", "惊讶")
 LABELS = ("中性", *EMOTIONS)
 PROFILE_LABELS = {
+    "ser170-merged": "170 条 · 中性并入普通情绪",
     "ser170-new": "170 条 · 中性新录",
     "ser170-stock": "170 条 · 存量 ASR 中性",
     "ser170-demo": "170 条 · 公开合成演示",
@@ -44,28 +45,36 @@ def group_binding(dataset, aliases):
 
 def builtin_targets(dataset, profile_id):
     stock = profile_id == "ser170-stock"
-    neutral = group_binding(dataset, (
-        ("存量 ASR 中性", "存量ASR中性", "存量ASR", "中性", "中性录音", "中性示例") if stock
-        else ("中性", "中性录音", "中性示例", "中性情绪")
-    ))
+    merged = profile_id == "ser170-merged"
     ordinary = group_binding(dataset, ("普通情绪", "普通情绪录音", "普通情绪新录", "普通"))
     paired = group_binding(dataset, ("同句对照", "同句不同情绪", "同句对照录音"))
     config = dataset["config"]
     targets = {name: config[name] for name in (
         "scene_quotas", "scene_label_quotas", "scene_pair_combinations", "label_aliases"
     ) if name in config}
+    group_quotas = {ordinary: 140 if merged else 120, paired: 30}
+    label_quotas = {ordinary: dict.fromkeys(LABELS if merged else EMOTIONS, 20), paired: dict.fromkeys(EMOTIONS, 5)}
+    new_groups, existing_groups = [ordinary, paired], []
+    if merged:
+        gold_quotas = {ordinary: label_quotas[ordinary]}
+    else:
+        neutral = group_binding(dataset, (
+            ("存量 ASR 中性", "存量ASR中性", "存量ASR", "中性", "中性录音", "中性示例") if stock
+            else ("中性", "中性录音", "中性示例", "中性情绪")
+        ))
+        group_quotas[neutral] = 20
+        gold_quotas = {neutral: {"中性": 20}}
+        if stock:
+            existing_groups.append(neutral)
+        else:
+            new_groups.append(neutral)
+            label_quotas[neutral] = {"中性": 20}
     targets.update(
         labels=list(LABELS), total_quota=170,
-        group_quotas={ordinary: 120, neutral: 20, paired: 30},
-        label_quotas={
-            ordinary: dict.fromkeys(EMOTIONS, 20),
-            paired: dict.fromkeys(EMOTIONS, 5),
-            **({} if stock else {neutral: {"中性": 20}}),
-        },
-        gold_quotas={neutral: {"中性": 20}}, require_pair_target_labels=True,
+        group_quotas=group_quotas, label_quotas=label_quotas,
+        gold_quotas=gold_quotas, require_pair_target_labels=True,
         pair_groups=[paired], pair_combinations=[list(pair) for pair in combinations(EMOTIONS, 2)],
-        new_recording_groups=[ordinary, paired, *([] if stock else [neutral])],
-        existing_recording_groups=[neutral] if stock else [],
+        new_recording_groups=new_groups, existing_recording_groups=existing_groups,
         forbid_label_words=True,
     )
     return targets
@@ -132,6 +141,7 @@ def collect_risks(rows, normalize_text, report):
 
     prior = defaultdict(list)
     by_prefix, by_label = defaultdict(list), defaultdict(list)
+    independent_by_group = defaultdict(list)
     scene_sizes = Counter(row["scene"] for row in rows)
     speakers = {row["speaker_id"] for row in rows if row["speaker_id"]}
     for row in rows:
@@ -155,6 +165,8 @@ def collect_risks(rows, normalize_text, report):
             by_prefix[(row["scene"], normalized[:4])].append(row)
         if row["intended_label"]:
             by_label[row["intended_label"]].append(row)
+            if not row["pair_id"]:
+                independent_by_group[row["group"]].append(row)
 
     for (scene, prefix), members in by_prefix.items():
         if len(members) >= 4 and len(members) * 4 >= scene_sizes[scene]:
@@ -178,6 +190,31 @@ def collect_risks(rows, normalize_text, report):
             if scene and count * 5 >= len(members) * 4:
                 warn("scene_concentration", f"「{label}」有 {count}/{len(members)} 条集中于「{scene}」。",
                      [row for row in members if row["scene"] == scene], label)
+    if len(rows) >= 20:
+        if len(scene_sizes) == 1 and all(scene_sizes):
+            warn("single_scene_design", f"{len(rows)} 条样本都属于同一场景。请确认该范围是否符合本轮目标。",
+                 rows, "dataset")
+        if len(speakers) == 1 and all(row["speaker_id"] for row in rows):
+            warn("single_speaker_design", f"{len(rows)} 条样本只规划给一位说话人。请确认是否需要覆盖其他声音。",
+                 rows, "dataset")
+    for group, members in independent_by_group.items():
+        if len(members) < 30:
+            continue
+        label_counts = Counter(row["intended_label"] for row in members)
+        questions = defaultdict(list)
+        for row in members:
+            if "？" in row["text"] or "?" in row["text"]:
+                questions[row["intended_label"]].append(row)
+        all_questions = sum(map(len, questions.values()))
+        for label, hits in questions.items():
+            count = label_counts[label]
+            rest = len(members) - count
+            rest_hits = all_questions - len(hits)
+            if count >= 10 and rest >= 20 and 4 * len(hits) >= 3 * count and 20 * rest_hits <= 7 * rest:
+                warn("question_pattern_concentration",
+                     f"「{group}」中「{label}」有 {len(hits)}/{count} 条含问号，其他标签为 {rest_hits}/{rest} 条。"
+                     "请复核句式是否会提示标签，并考虑补充自然的非问句表达。",
+                     hits, f"{group}:{label}")
 
 
 def finding_category(code):
@@ -187,10 +224,11 @@ def finding_category(code):
         return "quota"
     if code in {"label_in_text", "unexpected_text_duplicate", "near_duplicate", "empty_text",
                 "possible_lexical_cue", "template_concentration", "label_boundary_review", "emotion_word_review",
-                "script_markup", "written_register", "stage_instruction_in_text"}:
+                "script_markup", "written_register", "stage_instruction_in_text", "direct_emotion_expression"}:
         return "text"
     if code in {"missing_cue", "cue_word_missing", "speaker_concentration", "scene_concentration",
-                "revision_needs_review", "cue_inside_text", "generic_cue"}:
+                "revision_needs_review", "cue_inside_text", "generic_cue", "question_pattern_concentration",
+                "single_scene_design", "single_speaker_design"}:
         return "cue"
     return "structure"
 

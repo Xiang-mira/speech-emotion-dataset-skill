@@ -735,6 +735,9 @@ def canonical_inspection(root, document, digest=None, profile=None):
     report = {"rule_version": inspection_rules.RULE_VERSION, "dataset_sha256": digest,
               "profile": profile, "records": len(rows), "errors": [], "warnings": [], "information": [],
               "stage": "annotated" if "annotations" in document else "draft"}
+    checked = dict.fromkeys(("structure", "quota", "text", "pair", "cue"), "not_checked")
+    report["checked"] = checked
+    pairs = pair_sets(rows)
     inventory(root.resolve(), rows, report)
     try:
         if profile and set(labels_for(document["config"])) != set(labels_for(config)):
@@ -748,7 +751,12 @@ def canonical_inspection(root, document, digest=None, profile=None):
                     issue(report, "profile_source", "下列分组的录音来源与已确认目标相反：" + "、".join(sorted(conflicting)),
                           [row["sample_id"] for row in rows if row["group"] in conflicting], scope=field)
         check_design(config, rows, report, enforce_scene=True, legacy_text_checks=False)
+        checked["quota"] = "checked" if profile else "unconfirmed"
+        checked["pair"] = "checked" if (
+            pairs or config.get("pair_groups") or config.get("pair_combinations") or config.get("scene_pair_combinations")
+        ) else "not_applicable"
         check_recording_design(config, rows, report, profile)
+        checked["structure"] = "checked"
         text_module = load_sibling("text_quality")
         for item in text_module.text_findings(rows, config):
             report["warnings" if item.get("severity") == "warning" else "errors"].append(item)
@@ -760,20 +768,20 @@ def canonical_inspection(root, document, digest=None, profile=None):
                         report["warnings"].append({"code": "cue_word_missing", "sample_ids": [row["sample_id"]],
                                                    "detail": f"提示中的「{reference}」未出现在台词中，请核对。"})
         inspection_rules.collect_risks(rows, normalized_text, report)
+        checked["text"] = checked["cue"] = "checked"
     except (OSError, ValueError, RuntimeError) as exc:
         issue(report, "input_error", str(exc))
-    if not profile:
+    if checked["quota"] == "unconfirmed":
         report["information"].append({"code": "target_unconfirmed", "sample_ids": [],
                                       "detail": "文件结构可以检查，正式验收目标待负责人确认。"})
-    categories = ("structure", "quota", "text", "pair", "cue")
-    report["checked"] = {key: ("unconfirmed" if key == "quota" and not profile else "checked")
-                         for key in categories}
     quota_mismatch = any(item["code"] in {
         "quota_mismatch", "profile_labels", "profile_source", "undeclared_group",
         "pair_combinations", "scene_pair_combinations",
     } for item in report["errors"])
-    report["target_status"] = ("unconfirmed" if not profile else "mismatch" if quota_mismatch else "matched")
-    report["metrics"] = inspection_rules.metrics_for(document, pair_sets(rows), report, config, normalized_text)
+    report["target_status"] = checked["quota"] if checked["quota"] != "checked" else (
+        "mismatch" if quota_mismatch else "matched"
+    )
+    report["metrics"] = inspection_rules.metrics_for(document, pairs, report, config, normalized_text)
     return inspection_rules.refresh_findings(report)
 
 

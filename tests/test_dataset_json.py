@@ -108,6 +108,60 @@ class DatasetJsonTest(unittest.TestCase):
         self.assertEqual(payload["report"]["rule_version"], report["rule_version"])
         self.assertNotIn("<script>sentinel()", viewer.read_text(encoding="utf-8"))
 
+    def test_incomplete_validation_does_not_approve_quota_or_text_coverage(self):
+        self.document["config"]["scene_label_quotas"] = []
+        self.save_dataset()
+        status, report = self.command("check", "--acceptance-profile", "custom")
+        self.assertEqual(status, 1)
+        self.assertEqual(report["target_status"], "not_checked")
+        self.assertEqual(report["checked"]["text"], "not_checked")
+        self.assertIn("input_error", {item["code"] for item in report["errors"]})
+
+    def test_fixed_merged_profile_detects_missing_item_even_if_embedded_goal_changes(self):
+        demo = ROOT / "examples" / "public-170" / "dataset.json"
+        self.document = pipeline.read_dataset(demo)
+        config = self.document["config"]
+        groups = config["group_quotas"]
+        ordinary = next(group for group, count in groups.items() if count == 120)
+        neutral = next(group for group, count in groups.items() if count == 20)
+        paired = next(group for group, count in groups.items() if count == 30)
+        for row in self.document["samples"]:
+            if row["group"] == neutral:
+                row["group"] = ordinary
+        config["group_quotas"] = {ordinary: 140, paired: 30}
+        config["new_recording_groups"] = [ordinary, paired]
+        config["label_quotas"][ordinary]["中性"] = 20
+        config["label_quotas"].pop(neutral)
+        self.save_dataset()
+        status, report = self.command("check", "--acceptance-profile", "ser170-merged")
+        self.assertEqual(status, 0, report["errors"])
+        self.assertEqual(report["target_status"], "matched")
+        self.document["samples"].remove(next(row for row in self.document["samples"]
+                                             if row["intended_label"] == "中性"))
+        config["total_quota"] = 169
+        config["group_quotas"][ordinary] = 139
+        config["label_quotas"][ordinary]["中性"] = 19
+        self.save_dataset()
+        status, report = self.command("check", "--acceptance-profile", "ser170-merged")
+        self.assertEqual(status, 1)
+        self.assertEqual(report["target_status"], "mismatch")
+        self.assertIn("quota_mismatch", {item["code"] for item in report["errors"]})
+
+    def test_question_form_concentration_is_a_review_warning(self):
+        rows = [
+            {"sample_id": f"TEST{i}", "text": "这个还在这儿？" if i < 8 else "这一份放书桌吧。",
+             "scene": "家居设备" if i % 2 else "物品查找", "group": "普通情绪",
+             "speaker_id": f"SPK{1+i%2}", "pair_id": "", "intended_label": "惊讶" if i < 10 else "中性"}
+            for i in range(30)
+        ]
+        report = {"warnings": []}
+        pipeline.inspection_rules.collect_risks(rows, pipeline.normalized_text, report)
+        matches = [item for item in report["warnings"] if item["code"] == "question_pattern_concentration"]
+        self.assertEqual(len(matches), 1)
+        self.assertIn("8/10", matches[0]["detail"])
+        self.assertIn("0/20", matches[0]["detail"])
+        self.assertEqual(matches[0]["sample_ids"], [f"TEST{i}" for i in range(8)])
+
     def test_existing_pair_needs_source_ids_without_reading_presets(self):
         self.document["samples"] = [row for row in self.document["samples"] if row["pair_id"] == "P01"]
         for row in self.document["samples"]:

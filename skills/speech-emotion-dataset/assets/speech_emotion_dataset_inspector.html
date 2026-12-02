@@ -331,7 +331,8 @@
     const names = {
       input_error:"JSON 字段错误",invalid_id:"样本编号无效",duplicate_id:"样本编号重复",
       invalid_audio_path:"WAV 路径无效",shared_audio_path:"多个样本共用 WAV 路径",
-      missing_value:"必要内容缺失",invalid_preset:"朗读预设不在标签范围内",missing_preset:"新录样本缺少朗读预设",
+      missing_value:"必要内容缺失",missing_speaker:"缺少说话人编号",
+      invalid_preset:"朗读预设不在标签范围内",missing_preset:"新录样本缺少朗读预设",
       missing_cue:"新录样本缺少表演提示",
       unexpected_preset:"存量样本含朗读预设",source_unconfirmed:"存量录音缺少来源编号",
       missing_pair_id:"对照样本缺少配对编号",unexpected_pair_id:"非对照分组出现配对",
@@ -345,9 +346,12 @@
       pair_size_or_id:"配对编号或条数无效",pair_speaker_id:"组内说话人不一致",pair_text:"组内原文不一致",
       pair_group:"组内分组不一致",pair_scene:"组内场景不一致",pair_preset:"组内须使用不同的朗读预设",
       near_duplicate:"组外台词近重复",template_concentration:"句式模板集中",speaker_concentration:"情绪覆盖集中于单人",
+      scene_concentration:"情绪覆盖集中于单一场景",
+      question_pattern_concentration:"疑问句式集中于特定情绪",single_scene_design:"仅覆盖一种场景",
+      single_speaker_design:"仅使用一个说话人编号",direct_emotion_expression:"台词疑似直接自述情绪",
       revision_needs_review:"本版变更需复检",
       profile_unconfirmed:"项目验收目标待确认",undeclared_group:"采录分组未声明",
-      duplicate_source_id:"存量录音来源重复"
+      duplicate_source_id:"存量录音来源重复",duplicate_source:"存量录音来源重复"
     };
     const phrases = /“([^”\n]+)”|「([^」\n]+)」|‘([^’\n]+)’|"([^"\n]+)"/g;
     const asText = value => typeof value === "string" ? value : "";
@@ -380,11 +384,20 @@
     };
     const clauseBreaks = /[。！？!?，,、；;：:]/u;
     const labelTerms = {开心:["高兴","快乐"],悲伤:["伤心","难过"],愤怒:["气愤"],害怕:["恐惧"],厌恶:["嫌恶","反感"],惊讶:["吃惊","诧异"]};
+    const scriptMarkup = /(?:^|[\r\n])[\s*#>]*(?:录制文本|台词|语气要求|表演提示|情绪标签|角色设定|参考读法|音频文件名)\s*[:：]|<\/?(?:speak|break|prosody|emphasis)\b[^>]*>|\{\{[^{}\r\n]+\}\}|\$[{][^{}\r\n]+[}]/gi;
+    const stageNote = /[（(\[【〔]([^）)\]】〕\r\n]{1,24})[）)\]】〕]/g;
+    const stageAction = /停顿|降调|提音|压低|低声|小声|提高音量|重读|拖长|叹气|吸气|放慢|语速|笑着|带哭腔|摊手|摆手|挥手|摇头|点头|皱眉|撇嘴|捂脸|翻白眼|咳嗽|哽咽|清嗓|沉默|停一下|顿一下|冷笑|苦笑|大笑|哭泣|哭着/;
+    const assistantPhrases = ["作为一个语言模型","作为一名人工智能","作为AI助手","根据您的需求","很高兴为您服务","很荣幸为您","感谢您的提问","尊敬的用户"];
+    const formalMarkers = ["首先","其次","综上所述","与此同时","敬请","特此","请务必","在此说明","具体如下","以下内容","为确保","以便更好地",
+      "依据","对其","后续操作","相关事项","予以","进行处置","按规定流程","操作规范","依照规定"];
+    const genericCues = new Set(["自然朗读","自然表达","正常朗读","按相应语气朗读","按照要求朗读","有感情地朗读","带感情朗读","有感情地读",
+      "带感情地读","用对应情绪朗读","有感情地说","注意语气","注意感情","自然一点","语调自然","语速自然","按预设情绪读","按情绪朗读"]);
+    const explicitFeeling = /我(?:现在|刚才|当时)?(?:真的|真|特别|实在|最|很|太|好|有点|有些|挺|非常)(?:讨厌|厌烦|[怕慌烦气](?=[。！？!?，,、；;：:\s]|$))|[气吓烦急乐愁]死我了|我[气吓烦急乐愁]死了/g;
     function labelKey(text) {
       return [...fold(text)].map(char => labelCharacters.get(char) || char)
         .filter(char => /[\p{L}\p{N}]/u.test(char)).join("");
     }
-    function labelSpans(text, words) {
+    function foldedText(text) {
       const original = [...text], offsets = [];
       let compact = "";
       for (const [index,char] of original.entries()) {
@@ -392,6 +405,10 @@
         compact += part;
         for (let i = 0; i < part.length; i++) offsets.push(index);
       }
+      return {original,offsets,compact};
+    }
+    function labelSpans(text, words) {
+      const {original,offsets,compact} = foldedText(text);
       const direct = new Map(), context = new Map();
       const latinNeighbor = index => /^[a-z0-9]+$/.test(labelKey(original[index] || ""));
       for (const word of words) {
@@ -413,13 +430,44 @@
       }
       return {direct:[...direct.values()],context:[...context.values()]};
     }
+    function textMatchEvidence(match) {
+      return {field:"text",start:match.index,end:match.index + match[0].length,text:match[0]};
+    }
+    function addTextRisks(row, add) {
+      const {text,cue} = row;
+      const markup = [...text.matchAll(scriptMarkup)].map(textMatchEvidence);
+      if (markup.length) add("script_markup","录制文本疑似混入字段名、语音控制标记或占位符。",[row],[],"error",markup);
+      const notes = [...text.matchAll(stageNote)].filter(match => stageAction.test(match[1])).map(textMatchEvidence);
+      if (notes.length) add("stage_instruction_in_text","括注疑似表演指示，请核对是否应挪到表演提示。",[row],[],"warning",notes);
+      const {original,offsets,compact} = foldedText(text);
+      const locate = value => {
+        const key = labelKey(value);
+        const index = compact.indexOf(key);
+        if (!key || index < 0) return null;
+        const start = offsets[index], end = offsets[index + key.length - 1] + 1;
+        return {field:"text",start,end,text:original.slice(start,end).join("")};
+      };
+      const assistant = assistantPhrases.map(locate).filter(Boolean);
+      const formal = formalMarkers.map(locate).filter(Boolean);
+      if (assistant.length || formal.length >= 2) {
+        add("written_register","命中助手套话或多处书面连接语，请按场景复核口语自然度。",[row],[],"warning",[...assistant,...formal]);
+      }
+      const compactCue = labelKey(cue);
+      const cueSpan = compactCue.length >= 8 ? locate(cue) : null;
+      if (cueSpan) add("cue_inside_text","表演提示的文字也出现在台词中。",[row],[],"warning",[cueSpan]);
+      if (compactCue && (genericCues.has(compactCue.replace(/^请/,"")) || compactCue === labelKey(row.intended_label))) {
+        add("generic_cue","表演提示只重复标签或缺少具体演绎指引。",[row],[],"warning",
+          [{field:"cue",start:0,end:cue.length,text:cue}]);
+      }
+    }
     function wavePath(path) {
       if (!path.trim() || /[\\\u0000-\u001f]/.test(path) || /^(\/|[A-Za-z]:)/.test(path)
           || path.split("/").includes("..") || !/\.wav$/i.test(path)) return null;
       return path.split("/").filter(part => part && part !== ".").join("/");
     }
     function addDesignRisks(byText, rows, add) {
-      const bigrams = new Map(), patterns = new Map();
+      const bigrams = new Map(), patterns = new Map(), byPrefix = new Map();
+      const sceneSizes = counts(rows,"scene");
       for (const [normalized,members] of byText) {
         const characters = [...normalized];
         if (characters.length < 8) continue;
@@ -427,6 +475,8 @@
         if (grams.size) bigrams.set(normalized,grams);
         const template = normalized.replace(/\p{N}+/gu,"#");
         if (template !== normalized) addGroup(patterns,template,members);
+        const prefix = characters.slice(0,4).join("");
+        for (const row of members) addGroup(byPrefix,JSON.stringify([row.scene,prefix]),row);
       }
       const candidatesByGram = new Map();
       for (const [normalized,grams] of bigrams) {
@@ -449,14 +499,61 @@
             groups.flat(),[],"warning");
         }
       }
-      const labeled = rows.filter(row => row.speaker_id.trim() && row.intended_label);
-      if (counts(labeled,"speaker_id").size < 2) return;
+      for (const [key,members] of byPrefix) {
+        const [scene,prefix] = JSON.parse(key);
+        if (members.length >= 4 && members.length * 4 >= sceneSizes.get(scene)) {
+          add("template_concentration","「" + scene + "」有 " + members.length + "/" + sceneSizes.get(scene)
+            + " 条以「" + prefix + "」开头。",members,[],"warning");
+        }
+      }
       const labels = new Map();
-      for (const row of labeled) addGroup(labels,row.intended_label,row);
-      for (const [label,members] of labels) {
-        if (members.length >= 3 && counts(members,"speaker_id").size === 1) {
-          add("speaker_concentration",label + "有 " + members.length + " 条任务，均由 " + members[0].speaker_id
-            + " 录制。核对这是有意控制变量，还是需要增加说话人。",members,[],"warning");
+      for (const row of rows) if (row.intended_label) addGroup(labels,row.intended_label,row);
+      const dimensions = [
+        ["speaker_id","speaker_concentration","single_speaker_design","说话人"],
+        ["scene","scene_concentration","single_scene_design","场景"]
+      ];
+      for (const [field,concentration,single,dimension] of dimensions) {
+        const observed = counts(rows.filter(row => row[field].trim()),field);
+        if (rows.length >= 20 && observed.size === 1) {
+          const [[value,total]] = observed;
+          add(single,"全批仅有 1 个已填写的" + dimension + "「" + value + "」（" + total + "/" + rows.length
+            + " 条）。请确认结论适用范围。",rows.filter(row => row[field] === value),[],"warning");
+        }
+        if (observed.size <= 1) continue;
+        addLabelConcentration(field,concentration,dimension);
+      }
+      function addLabelConcentration(field, code, dimension) {
+        for (const [label,members] of labels) {
+          if (members.length < 5) continue;
+          for (const [value,total] of counts(members.filter(row => row[field].trim()),field)) {
+            if (total * 5 >= members.length * 4) {
+              add(code,"「" + label + "」有 " + total + "/" + members.length + " 条集中于" + dimension + "「" + value + "」。",
+                members.filter(row => row[field] === value),[],"warning");
+            }
+          }
+        }
+      }
+      addQuestionPatternRisks(rows,add);
+    }
+    function addQuestionPatternRisks(rows, add) {
+      const independentGroups = new Map();
+      for (const row of rows) if (!row.pair_id && row.intended_label) addGroup(independentGroups,row.group,row);
+      const hasQuestion = row => /[?？]/u.test(row.text);
+      for (const [group,rows] of independentGroups) {
+        if (rows.length < 30) continue;
+        const allQuestions = rows.filter(hasQuestion).length;
+        const labels = new Map();
+        for (const row of rows) addGroup(labels,row.intended_label,row);
+        for (const [label,members] of labels) {
+          const others = rows.length - members.length;
+          if (members.length < 10 || others < 20) continue;
+          const questions = members.filter(hasQuestion);
+          const otherQuestions = allQuestions - questions.length;
+          if (questions.length * 4 >= members.length * 3 && otherQuestions * 20 <= others * 7) {
+            add("question_pattern_concentration","「" + group + "」独立样本中，「" + label + "」有 "
+              + questions.length + "/" + members.length + " 条含问号，其余标签为 " + otherQuestions + "/" + others
+              + " 条。请查看句式是否过于集中，增加自然的其他说法。",questions,[],"warning");
+          }
         }
       }
     }
@@ -494,7 +591,7 @@
         if (Object.hasOwn(cfg, key) && typeof cfg[key] !== "boolean") malformed("config." + key + " 应为布尔值");
       }
 
-      const byId = new Map(), byAudio = new Map(), byText = new Map(), byScene = new Map(), byGroup = new Map();
+      const byId = new Map(), byAudio = new Map(), byText = new Map(), byScene = new Map(), byGroup = new Map(), bySource = new Map();
       for (const [index, sample] of data.samples.entries()) {
         if (!object(sample)) {
           malformed("samples[" + index + "] 应为对象");
@@ -529,22 +626,27 @@
         if (row.intended_label && !cfg.labels.includes(row.intended_label)) add("invalid_preset", row.intended_label, [row]);
         if (!existingGroups.has(row.group) && !row.intended_label) add("missing_preset", row.group, [row]);
         if (!existingGroups.has(row.group) && blank(row.cue)) add("missing_cue","录制前请补充可执行的表演提示",[row]);
-        if (newGroups.size && !newGroups.has(row.group) && !existingGroups.has(row.group)) add("undeclared_group",row.group,[row]);
+        if (!existingGroups.has(row.group) && blank(row.speaker_id)) add("missing_speaker","新录任务未分配说话人。",[row]);
+        if ((newGroups.size || existingGroups.size) && !newGroups.has(row.group) && !existingGroups.has(row.group)) {
+          add("undeclared_group",row.group,[row]);
+        }
         if (existingGroups.has(row.group)) {
           if (row.intended_label) add("unexpected_preset", row.group, [row]);
           if (blank(sample.source_id)) add("source_unconfirmed", row.group, [row]);
+          else addGroup(bySource,sample.source_id.trim(),row);
         }
         if (pairGroups.has(row.group) && !row.pair_id) add("missing_pair_id", row.group, [row]);
         if (pairGroups.size && !pairGroups.has(row.group) && row.pair_id) add("unexpected_pair_id", row.pair_id, [row]);
         const match = labelSpans(row.text,forbidden);
         if (match.direct.length) add("label_in_text","台词出现标签或已登记别名。",[row],[],cfg.forbid_label_words === false ? "warning" : "error",match.direct);
         if (match.context.length) add("label_boundary_review","请确认是否为固定词或跨句巧合。",[row],[],"warning",match.context);
-        const implied = labelSpans(row.text,hints).direct;
+        const implied = [...labelSpans(row.text,hints).direct,...[...row.text.matchAll(explicitFeeling)].map(textMatchEvidence)];
         if (implied.length) add("emotion_word_review","请核对明显的情绪词是否影响语气辨别。",[row],[],"warning",implied);
+        addTextRisks(row,add);
         if (cfg.check_cue_quotes !== false) {
           for (const match of row.cue.matchAll(phrases)) {
             const word = match.slice(1).find(Boolean);
-            if (!row.text.includes(word)) add("cue_word_missing", "“" + word + "”", [row]);
+            if (!row.text.includes(word)) add("cue_word_missing", "“" + word + "”", [row],[],"warning");
           }
         }
         const normalized = normalizeText(row.text);
@@ -556,6 +658,9 @@
       }
       for (const [path, rows] of byAudio) {
         if (rows.length > 1) add("shared_audio_path", path, rows);
+      }
+      for (const [source, rows] of bySource) {
+        if (rows.length > 1) add("duplicate_source","存量来源「" + source + "」重复使用。",rows);
       }
       for (const [id, rows] of result.pairs) {
         if (rows.length !== 2 || id !== id.trim() || !id.trim()) {
@@ -572,6 +677,11 @@
         const mustHavePresets = !existingGroups.has(a.group) || a.intended_label || b.intended_label;
         if (mustHavePresets && (!a.intended_label || !b.intended_label || a.intended_label === b.intended_label)) {
           add("pair_preset", id, rows);
+        }
+        const cue = labelKey(a.cue);
+        if (cue && cue === labelKey(b.cue)) {
+          add("pair_same_cue","两种语气使用相同提示，请复核两种演法是否可区分。",rows,[],"warning",
+            [{field:"cue",start:0,end:a.cue.length,text:a.cue}]);
         }
       }
       for (const rows of byText.values()) {
@@ -800,7 +910,7 @@
     }
     const healthGroups = [
       ["structure","结构与编号","检查 JSON 字段、唯一编号、录制来源及计划路径。"],
-      ["quota","验收配额","按独立确认的目标核对分组、场景与情绪分布。"],
+      ["quota","验收配额","按已确认的目标核对分组和情绪配额。有场景目标时一并核对。"],
       ["text","文本重复与标签泄漏","核对组外重复、明确禁止的标签词及疑似文字捷径。"],
       ["pair","同句对照","核对一组两条、同人同文、不同预设和指定组合。"],
       ["cue","表演提示与覆盖偏差","核对提示与台词、句式与说话人集中等问题。"]
@@ -842,24 +952,41 @@
       panel.id = "health-check";
       panel.tabIndex = -1;
       panel.append(node("h3","数据集健康度自动体检"));
-      const rows = state.report.rows;
+      const {rows,check} = state.report;
+      const checkedGroups = check?.checked
+        ? healthGroups.filter(([key]) => check.checked[key] === "checked").length : null;
+      panel.append(node("p",check
+        ? "规则报告版本 " + (check.rule_version || "未记录") + "。"
+          + (checkedGroups === null ? "各类执行状态见下方。" : "已运行 " + checkedGroups + " / " + healthGroups.length + " 类自动规则。")
+        : "当前为浏览器初筛。完整规则覆盖以重新生成的检测页或工作台报告为准。","small muted"));
       const byIndex = new Map(rows.map(row => [row.index,row]));
       const issues = designIssues();
+      const scopeLabels = {
+        checked:["0 命中","本类自动规则已运行。"],
+        unconfirmed:["目标待确认","确认本批验收目标后可核对计划与实际差额。"],
+        not_checked:["未检查","当前报告尚未运行本类规则。"],
+        not_applicable:["不适用","当前批次没有适用于本类规则的材料。"],
+        legacy:["覆盖未记录","旧报告缺少本类规则的执行记录，可重新生成检测页。"],
+        basic:["初筛 0 命中","当前仅应用浏览器初筛规则。"]
+      };
       for (const [key,title,description] of healthGroups) {
         const items = issues.filter(item => groupForFinding(item) === key);
         const blockers = items.filter(item => item.severity === "error").length;
         const warnings = items.filter(item => item.severity === "warning").length;
-        const affected = new Set(items.flatMap(item => item.rows)).size;
-        const pending = key === "quota" && state.report.check?.target_status !== "matched" && !confirmedTargets();
-        const stateLabel = blockers ? "阻断" : warnings ? "待核查" : pending ? "目标待确认"
-          : state.report.check ? "未发现异常" : "基础检查未发现异常";
+        const affected = new Set(items.filter(item => item.severity !== "info").flatMap(item => item.rows)).size;
+        const fallback = key === "quota" && !confirmedTargets() ? "unconfirmed" : check ? "legacy" : "basic";
+        const scope = check?.checked?.[key] || fallback;
+        const [scopeLabel,scopeNote] = scopeLabels[scope] || scopeLabels[fallback];
+        const stateLabel = blockers ? "有阻断" : warnings ? "有风险待复核" : scopeLabel;
+        const tone = blockers ? "error" : warnings || scope === "unconfirmed" ? "warn" : "";
         const details = node("details");
         details.dataset.category = key;
         const summary = node("summary");
-        summary.append(node("strong",title),node("span",stateLabel,"badge " + (blockers ? "error" : warnings || pending ? "warn" : "")),
-          node("span","　" + items.length + " 项 · " + affected + " 条样本","small muted"));
+        summary.append(node("strong",title),node("span",stateLabel,"badge " + tone));
+        if (blockers || warnings) summary.append(node("span","　" + blockers + " 个阻断 · "
+          + warnings + " 项风险 · 涉及 " + affected + " 条样本","small muted"));
         const content = node("div");
-        content.append(node("p",description,"small muted"));
+        content.append(node("p",description + scopeNote,"small muted"));
         if (items.length) {
           const list = node("ul",undefined,"issues");
           for (const item of items) list.append(findingItem(item,byIndex));
@@ -868,6 +995,21 @@
         details.append(summary,content);
         panel.append(details);
       }
+      return panel;
+    }
+    function renderManualReviewScope() {
+      const panel = node("section",undefined,"card health");
+      const selected = state.audit;
+      const reviewed = selected.filter(unit => auditVerdict(unit) !== "待核对");
+      const covered = reviewed.reduce((sum,unit) => sum + unit.members.length,0);
+      panel.append(node("h3","人工复核范围"),
+        node("p","复核台词是否符合场景、口语是否自然、预设与表演提示是否相符，以及 A/B 两种读法是否都成立。音频和金标在录制后验收。","small muted"),
+        node("p",selected.length ? "已核对 " + reviewed.length + " / " + selected.length + " 个所选单元，覆盖 "
+          + covered + " / " + state.report.rows.length + " 条样本。" : "当前抽检清单为空，可按需要选取样本。","small"),
+        button("查看抽检与审核",() => {
+          showTab("audit");
+          $("tab-audit").focus();
+        }));
       return panel;
     }
     function renderProfileControls() {
@@ -927,8 +1069,8 @@
       title.append(node("h2","合理性概览"),node("p","查看样本规模、分布和录前自动体检结果。","muted small"));
       const signals = node("div",undefined,"signals card");
       for (const [value,label] of [[report.labels.length,"计划情绪类别"],
-        [[...bySpeaker.keys()].filter(id => id.trim()).length,"已分配说话人编号"],
-        [blockers + " 项","自动阻断"],[warning + " 项","待人工核查"],[affected + " 条","涉及样本"]]) {
+        [[...bySpeaker.keys()].filter(id => id.trim()).length,"清单说话人编号"],
+        [blockers + " 项","自动规则阻断"],[warning + " 项","自动规则风险"],[affected + " 条","规则命中涉及的样本"]]) {
         const signal = node("span",undefined,"small muted");
         signal.append(node("b",value),node("span",label));
         signals.append(signal);
@@ -936,11 +1078,8 @@
       const top = node("div",undefined,"status-bar card");
       const unmatched = report.check?.target_status === "mismatch";
       const status = blockers ? "有阻断项，请先定位并修订。" : unmatched ? "实际覆盖与确认目标不符。"
-        : !locked ? (workspaceMode ? "结构检查已完成，验收目标待确认。"
-                                  : "本机可核对文件声明的目标，正式验收目标需在工作台确认。")
-        : state.audit.length && state.audit.every(unit => auditVerdict(unit) === "通过")
-          ? "自动检查与本批录前抽检已完成。"
-          : warning ? "自动检查无阻断。体检提示可在对话材料中核对。" : "自动检查无阻断。可按需选择人工抽检样本。";
+        : !locked ? "当前规则未发现阻断，正式验收目标待确认。"
+        : warning ? "当前规则未发现阻断，有风险项待复核。" : "已运行的自动规则未发现阻断或风险。";
       top.append(node("p",status),button("查看自动体检",() => {
         $("health-check").focus();
         $("health-check").scrollIntoView({block:"start"});
@@ -1031,7 +1170,7 @@
       overview.replaceChildren(title,metrics,signals,top);
       const profileControls = renderProfileControls();
       if (profileControls) overview.append(profileControls);
-      overview.append(grid,renderHealth());
+      overview.append(grid,renderHealth(),renderManualReviewScope());
     }
 
     function sampleFilter(row, issues, excludeScene = false) {
