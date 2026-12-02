@@ -1,5 +1,6 @@
-"""Start a private local acceptance copy of the bundled listening project."""
+"""Run the local inspection and speech review tools."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -15,7 +16,6 @@ ROOT = Path(__file__).resolve().parent
 
 def demo_project(mode):
     """Create a fresh working copy once. Restarting preserves actual votes."""
-    import json
     work = ROOT / "work"
     work.mkdir(exist_ok=True)
     target = work / ("demo" if mode == "joint" else "demo-third")
@@ -46,10 +46,15 @@ def main():
     review = commands.add_parser("review", help="打开自己的项目目录")
     review.add_argument("--project", required=True, type=Path)
     workspace = commands.add_parser("workspace", help="打开数据质检、XLSX 导出与 ZIP 听审工作台")
-    workspace.add_argument("--storage", type=Path, default=ROOT / "work" / "workspace")
-    workspace.add_argument("--port", type=int, default=8767)
-    workspace.add_argument("--review-port", type=int, default=8768)
-    workspace.add_argument("--review-url", help="团队内网反向代理的 HTTPS 根地址")
+    inspect = commands.add_parser("inspect", help="检查 JSON、生成自带数据的检查页并同步本地工作台")
+    inspect.add_argument("--project", required=True, type=Path)
+    inspect.add_argument("--dataset", type=Path, help="指定项目目录以外的 JSON 文件")
+    inspect.add_argument("--out", type=Path, help="指定独立检查页的输出路径")
+    for command in (workspace, inspect):
+        command.add_argument("--storage", type=Path, default=ROOT / "work" / "workspace")
+        command.add_argument("--port", type=int, default=8767)
+        command.add_argument("--review-port", type=int, default=8768)
+        command.add_argument("--review-url", help="团队内网反向代理的 HTTPS 根地址")
     for command in (demo, review):
         command.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
@@ -59,6 +64,20 @@ def main():
 
             serve(args.storage.resolve(), args.port, args.review_port, args.review_url)
             return 0
+        if args.command == "inspect":
+            from workspace.handoff import import_for_inspection
+            from workspace.store import pipeline
+
+            report, raw = pipeline.prepare_inspection(args.project, args.dataset, args.out)
+            try:
+                report["workspace"] = import_for_inspection(
+                    Path(report["dataset"]), args.storage.resolve(), args.port,
+                    args.review_port, args.review_url, raw=raw
+                )
+            except (OSError, ValueError, RuntimeError) as error:
+                report["workspace"] = {"url": None, "reason": str(error)}
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report["ok"] else 1
         project = demo_project(args.mode) if args.command == "demo" else args.project.resolve()
     except (OSError, ValueError) as error:
         parser.exit(1, str(error) + "\n")
@@ -69,4 +88,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())

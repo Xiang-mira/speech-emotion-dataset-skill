@@ -225,6 +225,7 @@
       <div id="listening-result"></div>
     </section>
   </main>
+  <!-- PRELOADED_DATASET -->
   <script>
     "use strict";
     const $ = id => document.getElementById(id);
@@ -1181,12 +1182,25 @@
         await flushAuditSave();
         const result = await workspaceRequest("/datasets/" + sha);
         if (version !== state.load) return;
+        if (result.sha !== sha) throw new Error("工作台返回的数据集版本与请求不符。");
         openDataset(result.dataset,result.filename,result.sha,result);
-        await refreshHistory();
         $("dataset-title").scrollIntoView({block:"nearest"});
       } catch (error) {
-        if (version === state.load) showStatus(error.message,true);
+        if (version === state.load) showStatus(error.message
+          + (state.report ? " 当前页面仍显示 " + state.filename + "。" : ""),true);
+      } finally {
+        if (version === state.load) await refreshHistory();
       }
+    }
+    function restoreLinkedDataset() {
+      const sha = new URLSearchParams(location.hash.slice(1)).get("dataset");
+      if (sha === null) return false;
+      if (!/^[a-f0-9]{64}$/i.test(sha)) {
+        showStatus("检测器链接中的数据集版本无效。",true);
+        return false;
+      }
+      restoreDataset(sha.toLowerCase());
+      return true;
     }
     function recordingRoster() {
       const oldGroups = new Set(state.report.data.config.existing_recording_groups || []);
@@ -1635,6 +1649,19 @@
       evidenceStatus();
       showTab(state.tab);
     }
+    function loadPreloadedDataset() {
+      const payload = $("preloaded-dataset");
+      if (!payload) return;
+      try {
+        const {dataset,filename,sha} = JSON.parse(payload.textContent);
+        if (typeof filename !== "string" || !filename.trim() || typeof sha !== "string" || !/^[a-f0-9]{64}$/.test(sha)) {
+          throw new Error("内置数据的文件名或版本无效。");
+        }
+        openDataset(dataset,filename,sha);
+      } catch (error) {
+        showStatus("无法打开内置数据。 " + error.message,true);
+      }
+    }
 
     $("choose-json").addEventListener("click",() => $("json-file").click());
     $("choose-wav").addEventListener("click",() => $("wav-folder").click());
@@ -1691,7 +1718,10 @@
         event.preventDefault();
         event.returnValue = "";
       });
-      refreshHistory();
+      window.addEventListener("hashchange",restoreLinkedDataset);
+      if (!restoreLinkedDataset()) refreshHistory();
+    } else {
+      loadPreloadedDataset();
     }
   </script>
 </body>

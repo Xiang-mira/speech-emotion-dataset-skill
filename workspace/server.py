@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from review.server import Handler, ReviewError, ReviewStore
+from workspace.handoff import PROOF_PATH, publish_runtime, signature, verify_ticket
 from workspace.recordings import import_recordings, list_revisions, revision_path
 from workspace.store import WorkspaceStore
 
@@ -44,6 +45,7 @@ class Workspace:
         self.store = WorkspaceStore(directory)
         self.review_origin = review_origin
         self.admin_token = secrets.token_urlsafe(32)
+        self.runtime_secret = secrets.token_hex(32)
         self.reviews = {}
         self.lock = threading.RLock()
 
@@ -224,6 +226,12 @@ class ServiceHandler(Handler):
 
 
 class AdminHandler(ServiceHandler):
+    def login(self, location):
+        self.respond(303, extra=(
+            ("Set-Cookie", f"workspace_access={self.workspace.admin_token}; Path=/; HttpOnly; SameSite=Strict"),
+            ("Location", location),
+        ))
+
     def route(self):
         port = self.server.server_address[1]
         host = self.headers.get("Host", "").lower()
@@ -233,14 +241,25 @@ class AdminHandler(ServiceHandler):
             raise ReviewError("管理工作台仅在本机使用", 403)
         path = urlsplit(self.path)
         args = parse_qs(path.query)
-        if self.command in ("GET", "HEAD") and path.path == "/" and "key" in args:
-            if not secrets.compare_digest(args["key"][0], self.workspace.admin_token):
-                raise ReviewError("管理入口无效", 401)
-            self.respond(303, extra=(
-                ("Set-Cookie", f"workspace_access={self.workspace.admin_token}; Path=/; HttpOnly; SameSite=Strict"),
-                ("Location", "/"),
-            ))
-            return None, None
+        if self.command in ("GET", "HEAD"):
+            if path.path == PROOF_PATH:
+                nonce = args.get("nonce", [""])[0]
+                if not re.fullmatch(r"[0-9a-f]{32}", nonce):
+                    raise ReviewError("本机工作台验证请求无效", 400)
+                self.respond(200, signature(self.workspace.runtime_secret, "proof", nonce).encode("ascii"),
+                             "text/plain; charset=ascii")
+                return None, None
+            if path.path == "/" and "open" in args:
+                sha = verify_ticket(self.workspace.runtime_secret, args["open"][0])
+                if sha is None:
+                    raise ReviewError("这个检测入口已失效，请从本机工作台打开，或使用独立检测页", 401)
+                self.login(f"/#dataset={sha}")
+                return None, None
+            if path.path == "/" and "key" in args:
+                if not secrets.compare_digest(args["key"][0], self.workspace.admin_token):
+                    raise ReviewError("管理入口无效", 401)
+                self.login("/")
+                return None, None
         cookies = SimpleCookie(self.headers.get("Cookie", ""))
         key = cookies.get("workspace_access")
         if not key or not secrets.compare_digest(key.value, self.workspace.admin_token):
@@ -370,6 +389,8 @@ def serve(directory, port, review_port, review_origin=None):
         review_port = reviewer.server_address[1]
         if not review_origin:
             workspace.review_origin = f"http://127.0.0.1:{review_port}"
+        runtime = publish_runtime(workspace.store.root, admin.server_address[1], workspace.runtime_secret)
+        cleanup.callback(runtime.unlink, missing_ok=True)
         worker = threading.Thread(target=reviewer.serve_forever, daemon=True)
         worker.start()
         print(f"管理工作台 http://127.0.0.1:{admin.server_address[1]}/?key={workspace.admin_token}", flush=True)

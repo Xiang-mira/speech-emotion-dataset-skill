@@ -1,7 +1,10 @@
 __pycache__/
 *.py[cod]
 .review/
+.runtime/
 work/
+workspace.local
+dataset.inspector.html
 .venv/
 *.wav
 *.WAV

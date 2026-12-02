@@ -12,10 +12,12 @@ import tempfile
 import threading
 import unittest
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 import wave
 from zipfile import ZipFile
 
+from workspace.handoff import import_for_inspection, publish_runtime
 from workspace.server import AdminHandler, RoleHandler, Workspace
 
 
@@ -90,6 +92,23 @@ class ManagedWorkflowTest(unittest.TestCase):
                     {"source_labels": {"样本编号": row["sample_id"]},
                      "audio_sha256": hashlib.sha256(raw).hexdigest()}, ensure_ascii=False))
         return output.getvalue()
+
+    def test_automatic_import_links_exact_version_and_reuses_history(self):
+        directory = self.workspace.store.root
+        port = urlsplit(self.admin_url).port
+        publish_runtime(directory, port, self.workspace.runtime_secret)
+        first = import_for_inspection("dataset.json", directory, port, raw=self.dataset_bytes)
+        second_bytes = self.dataset_bytes + b"\n"
+        second = import_for_inspection("dataset.json", directory, port, raw=second_bytes)
+        again = import_for_inspection("dataset.json", directory, port, raw=second_bytes)
+        self.assertEqual(again["sha"], second["sha"])
+        self.assertEqual([row["sha"] for row in self.workspace.store.list_history()],
+                         [second["sha"], first["sha"]])
+        with self.admin.open(first["url"], timeout=5) as page:
+            self.assertEqual(urlsplit(page.geturl()).fragment, "dataset=" + first["sha"])
+            self.assertIn(b'data-workspace="1"', page.read())
+        saved = self.admin_request("/api/workspace/datasets/" + first["sha"])
+        self.assertEqual(saved["dataset"], self.dataset)
 
     def test_xlsx_zip_two_reviews_and_verified_delivery(self):
         self.admin_request("/api/workspace/history", status=401)

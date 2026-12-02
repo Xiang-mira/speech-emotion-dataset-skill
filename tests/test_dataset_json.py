@@ -92,6 +92,19 @@ class DatasetJsonTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("samples[0].human_label", report["errors"][0]["detail"])
 
+    def test_preloaded_inspector_preserves_json_and_escapes_script_delimiters(self):
+        self.document["metadata"]["title"] = "检查页 </script><script>sentinel()</script>"
+        self.save_dataset()
+        original = self.path.read_bytes()
+        status, report = self.command("inspect", "--offline")
+        self.assertEqual(status, 0, report["errors"])
+        self.assertEqual(self.path.read_bytes(), original)
+        viewer = Path(report["inspector_html"])
+        payload = pipeline.read_inspector_payload(viewer)
+        self.assertEqual(payload["dataset"], self.document)
+        self.assertEqual(payload["sha"], hashlib.sha256(original).hexdigest())
+        self.assertNotIn("<script>sentinel()", viewer.read_text(encoding="utf-8"))
+
     def test_existing_pair_needs_source_ids_without_reading_presets(self):
         self.document["samples"] = [row for row in self.document["samples"] if row["pair_id"] == "P01"]
         for row in self.document["samples"]:

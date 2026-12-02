@@ -10,6 +10,7 @@ import math
 import os
 from pathlib import Path, PureWindowsPath
 import re
+import subprocess
 import sys
 import tempfile
 from typing import NamedTuple
@@ -22,6 +23,10 @@ PLAN_FIELDS = ("sample_id", "scene", "group", "speaker_id", "text", "intended_la
 FINAL_FIELDS = ("sample_id", "human_label", "version", "quality")
 ANNOTATION_FIELDS = (*FINAL_FIELDS, "initial_disagreement")
 QUOTED = re.compile(r'“([^”\n]+)”|「([^」\n]+)」|‘([^’\n]+)’|"([^"\n]+)"')
+SKILL_ROOT = Path(__file__).resolve().parent.parent
+INSPECTOR_TEMPLATE = SKILL_ROOT / "assets" / "speech_emotion_dataset_inspector.html"
+INSPECTOR_MARKER = "<!-- PRELOADED_DATASET -->"
+INSPECTOR_PAYLOAD = '<script type="application/json" id="preloaded-dataset">'
 
 
 class ProjectInput(NamedTuple):
@@ -32,7 +37,7 @@ class ProjectInput(NamedTuple):
     path: Path
 
 
-def read_json(path):
+def read_json(path, raw=None):
     def unique_keys(items):
         obj = {}
         for key, value in items:
@@ -43,8 +48,8 @@ def read_json(path):
     def reject_constant(value):
         raise ValueError(f"{path.name}: invalid JSON value {value}")
 
-    with path.open(encoding="utf-8-sig") as f:
-        obj = json.load(f, object_pairs_hook=unique_keys, parse_constant=reject_constant)
+    source = path.read_text(encoding="utf-8-sig") if raw is None else raw.decode("utf-8-sig")
+    obj = json.loads(source, object_pairs_hook=unique_keys, parse_constant=reject_constant)
     if not isinstance(obj, dict):
         raise ValueError(f"{path.name}: expected a JSON object")
     return obj
@@ -73,8 +78,8 @@ def parse_csv(stream, name, required):
     return fields, rows
 
 
-def read_dataset(path):
-    document = read_json(path)
+def read_dataset(path, raw=None):
+    document = read_json(path, raw)
     if type(document.get("schema_version")) is not int or document["schema_version"] != 1:
         raise ValueError(f"{path.name}: schema_version must be 1")
     dataset_id = document.get("dataset_id")
@@ -134,10 +139,10 @@ def read_dataset(path):
     return document
 
 
-def load_project(root, dataset_path=None, required=("sample_id", "audio")):
+def load_project(root, dataset_path=None, required=("sample_id", "audio"), raw=None):
     path = (dataset_path or root / "dataset.json").resolve()
     if dataset_path is not None or (root / "dataset.json").exists() or (root / "dataset.json").is_symlink():
-        document = read_dataset(path)
+        document = read_dataset(path, raw)
         fields = list(PLAN_FIELDS)
         fields.extend(dict.fromkeys(
             key for sample in document["samples"] for key in sample if key not in PLAN_FIELDS
@@ -512,6 +517,50 @@ def read_jsonl(path):
         return [json.loads(line) for line in f]
 
 
+def read_inspector_payload(path):
+    html = path.read_text(encoding="utf-8")
+    _, start, content = html.partition(INSPECTOR_PAYLOAD)
+    payload, end, _ = content.partition("</script>")
+    if not start or not end:
+        raise ValueError("检查页缺少数据")
+    return json.loads(payload)
+
+
+def prepare_inspection(root, dataset_path=None, out=None):
+    """Check the original bytes and generate a self-contained inspection page."""
+    root = root.resolve()
+    path = (dataset_path or root / "dataset.json").resolve()
+    raw = path.read_bytes()
+    project = load_project(root, path, raw=raw)
+    report = plan_report(project, root, "inspect")
+    destination = output_path(out or root / "dataset.inspector.html", project, root,
+                              {INSPECTOR_TEMPLATE}, ".html")
+    html = INSPECTOR_TEMPLATE.read_text(encoding="utf-8")
+    if html.count(INSPECTOR_MARKER) != 1:
+        raise ValueError("检查页模板缺少唯一的数据位置")
+    payload = {"filename": path.name, "sha": hashlib.sha256(raw).hexdigest(),
+               "dataset": project.document}
+    # HTML parses script element contents as raw text, even for application/json.
+    data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    escaped = data.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    html = html.replace(INSPECTOR_MARKER, f"{INSPECTOR_PAYLOAD}{escaped}</script>", 1)
+    write_verified(destination, html, read_inspector_payload, payload)
+    return {**report, "ok": not report["errors"], "dataset": str(path),
+            "sha256": payload["sha"], "inspector_html": str(destination)}, raw
+
+
+def workspace_runner():
+    local_setting = SKILL_ROOT / "workspace.local"
+    if local_setting.is_file():
+        root = Path(local_setting.read_text(encoding="utf-8-sig").strip()).expanduser()
+        if root.is_absolute() and (root / "workspace" / "handoff.py").is_file() and (root / "run.py").is_file():
+            return root / "run.py"
+    root = SKILL_ROOT.parent.parent
+    if (root / "workspace" / "handoff.py").is_file() and (root / "run.py").is_file():
+        return root / "run.py"
+    return None
+
+
 def deliver(args, project, root, resolved, report):
     embedded = project.document is not None and "annotations" in project.document
     if embedded and args.final is not None:
@@ -635,10 +684,21 @@ def recording_list(args, project, root, report):
     report.update(exported=len(rows), output=str(destination), sha256=digest)
 
 
+def plan_report(project, root, command):
+    report = {"command": command, "errors": []}
+    labels_for(project.config)
+    report["records"] = len(project.rows)
+    resolved = inventory(root, project.rows, report)
+    check_design(project.config, project.rows, report, enforce_scene=project.document is not None)
+    if project.document is not None and "annotations" in project.document:
+        validate_annotations(project.config, project.rows, resolved, project.document["annotations"], report)
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "audio", "export", "finalize", "recording-list"):
+    for name in ("check", "audio", "export", "finalize", "recording-list", "inspect"):
         command = sub.add_parser(name)
         command.add_argument("--project", required=True, type=Path)
         command.add_argument("--dataset", type=Path, help="override the project's dataset.json")
@@ -651,27 +711,43 @@ def main(argv=None):
             command.add_argument("--out", type=Path, help="defaults to dataset.final.json in the project")
         if name == "recording-list":
             command.add_argument("--out", required=True, type=Path)
+        if name == "inspect":
+            command.add_argument("--out", type=Path, help="defaults to dataset.inspector.html in the project")
+            command.add_argument("--offline", action="store_true", help="prepare only the standalone page")
     args = parser.parse_args(argv)
     report = {"command": args.command, "errors": []}
     try:
         root = args.project.resolve()
-        required = PLAN_FIELDS if args.command in ("check", "recording-list") else ("sample_id", "audio")
-        project = load_project(root, args.dataset, required)
-        labels_for(project.config)
-        report["records"] = len(project.rows)
-        resolved = inventory(root, project.rows, report)
-        if project.document is not None or args.command in ("check", "recording-list"):
-            check_design(project.config, project.rows, report, enforce_scene=project.document is not None)
-        if args.command in ("audio", "export", "finalize"):
-            check_audio(root, resolved, report)
-        if args.command in ("check", "audio") and project.document is not None and "annotations" in project.document:
-            validate_annotations(project.config, project.rows, resolved, project.document["annotations"], report)
-        if args.command == "export":
-            deliver(args, project, root, resolved, report)
-        if args.command == "finalize":
-            finalize(args, project, root, resolved, report)
-        if args.command == "recording-list":
-            recording_list(args, project, root, report)
+        if args.command == "inspect":
+            runner = None if args.offline else workspace_runner()
+            if runner is not None:
+                command = [sys.executable, "-B", str(runner), "inspect", "--project", str(root)]
+                for key, path in (("--dataset", args.dataset), ("--out", args.out)):
+                    if path is not None:
+                        command.extend((key, str(path.resolve())))
+                return subprocess.run(command, check=False).returncode
+            report, _ = prepare_inspection(root, args.dataset, args.out)
+        else:
+            required = PLAN_FIELDS if args.command in ("check", "recording-list") else ("sample_id", "audio")
+            project = load_project(root, args.dataset, required)
+            if args.command == "check":
+                report = plan_report(project, root, "check")
+            else:
+                labels_for(project.config)
+                report["records"] = len(project.rows)
+                resolved = inventory(root, project.rows, report)
+                if project.document is not None or args.command == "recording-list":
+                    check_design(project.config, project.rows, report, enforce_scene=project.document is not None)
+                if args.command in ("audio", "export", "finalize"):
+                    check_audio(root, resolved, report)
+                if args.command == "audio" and project.document is not None and "annotations" in project.document:
+                    validate_annotations(project.config, project.rows, resolved, project.document["annotations"], report)
+                if args.command == "export":
+                    deliver(args, project, root, resolved, report)
+                if args.command == "finalize":
+                    finalize(args, project, root, resolved, report)
+                if args.command == "recording-list":
+                    recording_list(args, project, root, report)
     except (OSError, csv.Error, ValueError, RuntimeError) as exc:
         issue(report, "input_error", str(exc))
     report["ok"] = not report["errors"]
