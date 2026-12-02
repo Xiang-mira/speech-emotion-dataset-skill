@@ -144,6 +144,8 @@
     .issues li:last-child { border-bottom: 0; }
     .issues small { color: var(--muted); overflow-wrap: anywhere; }
     .audit-list { display: grid; gap: 10px; margin-top: 12px; }
+    .audit-unit-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .audit-unit-actions h4 { margin: 0; }
     .audit-item { border: 1px solid var(--line); border-radius: 8px; background: #fcfefb; }
     .audit-item summary { cursor: pointer; padding: 11px 13px; font-weight: 650; overflow-wrap: anywhere; }
     .audit-item > div { padding: 0 12px 12px; }
@@ -244,15 +246,12 @@
       </section>
       <section id="audit" role="tabpanel" aria-labelledby="tab-audit" class="card" hidden>
         <h2>抽检与审核</h2>
-        <p class="muted small" id="audit-explanation">全批样本均参与自动检查。人工先核对 A/B、风险项与需要补齐的场景和情绪组合，再按下方比例从剩余单元抽取。一组 A/B 算一个单元，核对两条台词。修改设置后，点击生成才会应用。</p>
+        <p class="muted small" id="audit-explanation">人工抽检由你在「对话材料」中选取。选中一组 A/B 会加入整组。自动检查覆盖全批样本。</p>
         <div class="toolbar">
-          <label class="field">抽检种子<input id="audit-seed" type="text" value="speech-emotion-v1" maxlength="128"></label>
-          <label class="field">其余样本抽检比例（%）<input id="audit-percent" type="number" min="0" max="100" step="1" value="20"></label>
-          <button type="button" class="btn" id="pick-audit">生成抽检清单</button>
+          <button type="button" class="btn" id="pick-audit">前往对话材料选择</button>
           <button type="button" class="btn primary" id="download-report">下载问题与抽检报告</button>
         </div>
         <p id="audit-summary" class="muted small" role="status"></p>
-        <p id="audit-breakdown" class="muted small"></p>
         <p id="audit-save-status" class="muted small" role="status" hidden></p>
         <div id="audit-list" class="audit-list"></div>
       </section>
@@ -598,7 +597,7 @@
     }
 
     const state = {report:null, filename:"", sha256:null, tab:"overview", detail:null, samplePage:1, materialRows:null, focusSample:false,
-      audit:[], auditStarted:false, auditParameters:null, reviewedUnits:new Map(), notes:new Map(), load:0, profile:null, profileChoices:[],
+      audit:[], auditByKey:new Map(), notes:new Map(), load:0, profile:null, profileChoices:[],
       managedByHash:new Map(), roster:Object.create(null), releasePreview:null, releasedBatch:null,
       batchId:null, batchLoad:0, statusLoad:0, batchStatus:null, zipPreview:null, archiveBusy:false};
     const filters = ["search","scene-filter","group-filter","speaker-filter","label-filter","pair-filter","issue-filter"];
@@ -894,7 +893,7 @@
                                   : "本机可核对文件声明的目标，正式验收目标需在工作台确认。")
         : state.audit.length && state.audit.every(unit => auditVerdict(unit) === "通过")
           ? "自动检查与本批录前抽检已完成。"
-          : warning ? "自动检查无阻断，仍有待人工核查项。" : "自动检查无阻断，录前还需完成抽检。";
+          : warning ? "自动检查无阻断。体检提示可在对话材料中核对。" : "自动检查无阻断。可按需选择人工抽检样本。";
       top.append(node("p",status),button("查看自动体检",() => {
         $("health-check").focus();
         $("health-check").scrollIntoView({block:"start"});
@@ -1068,7 +1067,11 @@
         const target = members.find(row => row.index === state.detail);
         item.id = "material-" + (target || first).index;
         item.tabIndex = -1;
-        if (first.pair_id) item.append(node("h4","同句对照 " + first.pair_id));
+        const actions = node("div",undefined,"audit-unit-actions");
+        const auditUnit = state.auditByKey.get(auditKey(first));
+        if (first.pair_id) actions.append(node("h4","同句对照 " + first.pair_id));
+        if (auditUnit && !state.releasedBatch) actions.append(auditPickButton(auditUnit));
+        if (actions.childElementCount) item.append(actions);
         item.append(sampleCards(members));
         pageList.append(item);
       }
@@ -1109,56 +1112,42 @@
       return layout;
     }
 
+    function auditKey(row) {
+      return row.pair_id ? "pair:" + row.pair_id : row.sample_id ? "sample:" + row.sample_id : "row:" + row.index;
+    }
     function createAuditUnits() {
       const units = new Map();
-      for (const row of state.report.rows) {
-        const key = row.pair_id ? "pair:" + row.pair_id : row.sample_id ? "sample:" + row.sample_id : "row:" + row.index;
-        addGroup(units,key,row);
-      }
-      const risks = new Set(designIssues().filter(item => item.severity === "warning").flatMap(item => item.rows));
-      const manual = new Set(state.manualRiskIds || []);
+      for (const row of state.report.rows) addGroup(units,auditKey(row),row);
       const stock = new Set(confirmedTargets()?.existing_recording_groups ?? state.report.data.config.existing_recording_groups ?? []);
       return [...units].map(([key,members]) => ({key,members,
-        rank:members.filter(row => risks.has(row.index) || manual.has(row.sample_id)).length,
+        reasons:["manual"],
         fields:["text",...(members.some(row => !stock.has(row.group)) ? ["cue"] : []),...(key.startsWith("pair:") ? ["contrast"] : [])]}));
     }
-    function auditSettings() {
-      const seed = $("audit-seed").value.trim() || "speech-emotion-v1";
-      const value = $("audit-percent").valueAsNumber;
-      const percent = Number.isInteger(value) && value >= 0 && value <= 100 ? value : 20;
-      return {seed,percent};
+    function auditSelected(key) {
+      return state.audit.some(unit => unit.key === key);
     }
-    function auditHash(text) {
-      let hash = 2166136261;
-      for (const byte of new TextEncoder().encode(text)) hash = Math.imul(hash ^ byte,16777619);
-      return hash >>> 0;
+    function setAuditSelection(unit, selected) {
+      if (state.releasedBatch || selected === auditSelected(unit.key)) return;
+      if (selected) state.audit.push(unit);
+      else state.audit = state.audit.filter(item => item.key !== unit.key);
+      state.releasePreview = null;
+      renderAuditSummary();
+      scheduleAuditSave();
     }
-    function chooseAudit(savedIds, reasons = {}, requirements = {}) {
-      const {seed,percent} = auditSettings();
-      const unitList = createAuditUnits();
-      if (Array.isArray(savedIds)) {
-        const byKey = new Map(unitList.map(unit => [unit.key,unit]));
-        state.audit = savedIds.map(id => byKey.get(id)).filter(Boolean)
-          .map(unit => ({...unit,reasons:reasons[unit.key] || [],fields:requirements[unit.key] || unit.fields}));
-        return;
-      }
-      for (const unit of unitList) unit.hash = auditHash(seed + "\0" + unit.key);
-      unitList.sort((a,b) => a.hash - b.hash || (a.key < b.key ? -1 : Number(a.key > b.key)));
-      const chosen = new Map(), groups = new Map();
-      const coverageKey = row => JSON.stringify([row.scene,row.intended_label]);
-      const take = (unit,reason) => {
-        chosen.set(unit.key,unit);
-        (unit.reasons ||= []).push(reason);
+    function auditPickButton(unit) {
+      const kind = unit.key.startsWith("pair:") ? "整组 A/B" : "样本";
+      const control = button("",() => {
+        setAuditSelection(unit,!auditSelected(unit.key));
+        update();
+      });
+      const update = () => {
+        const selected = auditSelected(unit.key);
+        control.textContent = selected ? "移出抽检" : "加入抽检 · " + kind;
+        control.setAttribute("aria-pressed",String(selected));
+        control.setAttribute("aria-label",control.textContent + " " + unit.key.slice(unit.key.indexOf(":") + 1));
       };
-      for (const unit of unitList) {
-        if (unit.key.startsWith("pair:")) take(unit,"pair");
-        if (unit.rank) take(unit,"risk");
-        for (const key of new Set(unit.members.map(coverageKey))) addGroup(groups,key,unit);
-      }
-      for (const members of groups.values()) if (!members.some(unit => chosen.has(unit.key))) take(members[0],"stratum");
-      const remaining = unitList.filter(unit => !chosen.has(unit.key));
-      for (const unit of remaining.slice(0,Math.ceil(remaining.length * percent / 100))) take(unit,"random");
-      state.audit = unitList.filter(unit => chosen.has(unit.key));
+      update();
+      return control;
     }
     function auditVerdict(unit) {
       const notes = state.notes.get(unit.key) || {};
@@ -1170,18 +1159,12 @@
       const summary = $("audit-summary");
       const total = state.report.rows.length;
       const expectedRows = state.audit.reduce((count,unit) => count + unit.members.length,0);
-      const reasonCounts = counts(state.audit,unit => unit.reasons?.[0] || "");
-      $("audit-breakdown").textContent = [
-        ["pair","A/B 必查"],["risk","风险复核"],["stratum","补齐场景与情绪组合"],["random","剩余抽取"],
-      ].filter(([reason]) => reasonCounts.has(reason))
-        .map(([reason,label]) => label + " " + reasonCounts.get(reason) + " 个单元").join(" · ");
-      $("pick-audit").textContent = state.auditStarted ? "重新生成抽检清单" : "生成抽检清单";
-      $("audit-progress").hidden = !state.auditStarted;
-      if (!state.auditStarted) {
-        $("audit-header").textContent = "抽检清单未生成";
-        $("audit-header").title = "点击生成后开始人工核对";
-        summary.textContent = "当前设置预计抽检 " + state.audit.length + " 个单元，覆盖本批 "
-          + expectedRows + " / " + total + " 条。点击「生成抽检清单」后查看入选条目。";
+      $("audit-progress").hidden = !state.audit.length;
+      if (!state.audit.length) {
+        $("audit-header").textContent = "人工抽检已选 0 条";
+        $("audit-header").title = "当前抽检清单为空";
+        summary.textContent = state.releasedBatch ? "该历史批次无人工抽检记录。"
+          : "已选 0 条。可前往「对话材料」选择要核对的样本或 A/B 组。";
         return;
       }
       const checked = state.audit.filter(unit => auditVerdict(unit) !== "待核对");
@@ -1191,10 +1174,6 @@
       $("audit-header").title = "已检查 " + checkedRows + " / " + expectedRows + " 条样本";
       $("audit-progress").max = state.audit.length || 1;
       $("audit-progress").value = checked.length;
-      if (!state.audit.length) {
-        summary.textContent = "生成抽检清单后，可逐项记录台词和提示的核对意见。";
-        return;
-      }
       const finished = state.audit.filter(unit => auditVerdict(unit) === "通过").length;
       const revise = state.audit.filter(unit => auditVerdict(unit) === "需修改").length;
       summary.textContent = "已检查 " + checked.length + " / " + state.audit.length + " 单元，覆盖 "
@@ -1225,17 +1204,15 @@
     function renderAudit() {
       const list = $("audit-list");
       renderAuditSummary();
-      if (!state.auditStarted || !state.audit.length) {
+      if (!state.audit.length) {
         list.replaceChildren();
         return;
       }
       const cards = state.audit.map(unit => {
         const [first] = unit.members;
         const item = node("details",undefined,"audit-item");
-        const reasonNames = {pair:"A/B 必查",risk:"风险复核",stratum:"补足场景与情绪",random:"剩余样本抽取"};
-        const reasons = (unit.reasons || []).map(reason => reasonNames[reason]).filter(Boolean);
         const description = (first.pair_id ? "配对 " + first.pair_id : "样本 " + first.sample_id)
-          + " · " + (first.scene || "场景未填写") + (reasons.length ? " · " + reasons.join("、") : "");
+          + " · " + (first.scene || "场景未填写");
         const caption = node("summary",description + " · " + auditVerdict(unit));
         item.append(caption);
         item.addEventListener("input",() => { caption.textContent = description + " · " + auditVerdict(unit); });
@@ -1245,12 +1222,16 @@
           content.append(sampleCards(unit.members));
           const notes = state.notes.get(unit.key) || {};
           state.notes.set(unit.key,notes);
-          state.reviewedUnits.set(unit.key,unit);
           const form = node("div",undefined,"audit-form");
           const captions = {text:"场景与口语自然度",cue:"预设和演绎提示",contrast:"同句两种演法"};
           form.append(node("p","核对台词是否口语化、符合场景，是否仅看文字就能猜到标签。核对提示是否具体，A/B 是否都成立。","small muted"));
           for (const key of unit.fields) form.append(reviewField(captions[key],key,notes));
           form.append(reviewField("备注","note",notes,"textarea"));
+          if (!state.releasedBatch) form.append(button("移出抽检",() => {
+            setAuditSelection(unit,false);
+            renderAudit();
+            $("pick-audit").focus();
+          }));
           content.append(form);
           item.append(content);
         });
@@ -1260,11 +1241,7 @@
     }
     function downloadReport() {
       const checks = designIssues().map(({rows,...issue}) => ({...issue,sample_rows:rows.map(index => index + 1)}));
-      const auditUnits = new Map((state.auditStarted ? state.audit : []).map(unit => [unit.key,unit]));
-      for (const [key,unit] of state.reviewedUnits) {
-        if (Object.values(state.notes.get(key)).some(Boolean)) auditUnits.set(key,unit);
-      }
-      const audits = [...auditUnits.values()].map(unit => {
+      const audits = state.audit.map(unit => {
         const notes = state.notes.get(unit.key) || {};
         return {sample_ids:unit.members.map(row => row.sample_id),pair_id:unit.members[0].pair_id || null,
           scene:unit.members[0].scene, text:notes.text || null,cue:notes.cue || null,
@@ -1274,7 +1251,7 @@
         profile:state.report.check?.profile || null,target_status:state.report.check?.target_status || "unconfirmed",
         dataset_id:state.report.data.dataset_id,dataset_file:state.filename,
         dataset_sha256:state.sha256,stage:state.report.stage,exported_at:new Date().toISOString(),
-        sampling:{...(state.auditStarted ? state.auditParameters : auditSettings()),generated:state.auditStarted},
+        sampling:{method:state.releasedBatch ? "archived" : "manual",selected_unit_ids:state.audit.map(unit => unit.key)},
         summary:{sample_count:state.report.data.samples.length,unique_text_count:state.report.uniqueTextCount,
           pair_count:state.report.pairs.size},issues:checks,audits};
       const file = new Blob([JSON.stringify(data,null,2) + "\n"],{type:"application/json;charset=utf-8"});
@@ -1345,7 +1322,7 @@
       try {
         const result = await workspaceRequest("/history");
         listItems("history-list",result.history || [],"成功导入的最近 5 个版本会显示在这里。",entry => {
-          const labels = {draft:"待质检",blocked:"有阻断问题",pending:"待质检",passed:"抽检通过",released:"已放行",final:"定稿数据"};
+          const labels = {draft:"待质检",blocked:"有阻断问题",pending:"待质检",passed:"质检通过",released:"已放行",final:"定稿数据"};
           const status = labels[entry.status] || entry.status || "";
           const summary = [entry.filename,entry.samples === undefined ? "" : entry.samples + " 条",
             formatTime(entry.imported_at),status].filter(Boolean).join(" · ");
@@ -1365,7 +1342,7 @@
     let pendingAudit = null, auditTimer = null;
     function auditSnapshot() {
       const notes = Object.fromEntries([...state.notes].map(([key,value]) => [key,{...value}]));
-      return {...(state.auditParameters || auditSettings()),notes,manual_risk_ids:state.manualRiskIds || []};
+      return {selected_unit_ids:state.audit.map(unit => unit.key),notes};
     }
     function auditSaveStatus(sha,text) {
       if (state.sha256 !== sha) return;
@@ -1388,13 +1365,18 @@
       }).catch(error => {
         if (auditWrites.get(sha) === write) {
           if (state.sha256 === sha && !pendingAudit) pendingAudit = {sha,payload};
-          auditSaveStatus(sha,"抽检记录保存失败。可重新生成队列后重试，或先下载抽检报告。" + error.message);
+          auditSaveStatus(sha,"抽检记录保存失败。可再次调整选择后重试，或先下载抽检报告。" + error.message);
         }
       });
       return write;
     }
     function scheduleAuditSave() {
-      if (!workspaceMode || !state.sha256) return;
+      if (!state.sha256 || state.releasedBatch) return;
+      if (!workspaceMode) {
+        try { sessionStorage.setItem(auditSessionKey(),JSON.stringify(auditSnapshot())); }
+        catch { /* Keep the current selection and notes if storage is unavailable. */ }
+        return;
+      }
       const sha = state.sha256;
       pendingAudit = {sha,payload:auditSnapshot()};
       clearTimeout(auditTimer);
@@ -1402,49 +1384,24 @@
       auditTimer = setTimeout(() => { flushAuditSave().catch(() => {}); },260);
     }
     function auditSessionKey() {
-      return state.sha256 ? "speech-emotion-audit:" + (workspaceMode ? "workspace:" : "offline:") + state.sha256 : null;
+      return "speech-emotion-manual-audit:" + state.sha256;
     }
     function restoreAudit(saved) {
-      let startedHere = null;
-      try {
-        const key = auditSessionKey();
-        if (key) startedHere = JSON.parse(sessionStorage.getItem(key));
-      } catch { /* Browser settings may disable session storage. */ }
-      const settings = saved || startedHere;
-      $("audit-seed").value = settings?.seed || state.sha256?.slice(0,12) || "speech-emotion-v1";
-      $("audit-percent").value = Number.isInteger(settings?.percent) ? settings.percent : 20;
-      state.auditParameters = auditSettings();
+      if (!workspaceMode && state.sha256) {
+        try { saved = JSON.parse(sessionStorage.getItem(auditSessionKey())); }
+        catch { /* Browser settings may disable session storage. */ }
+      }
       state.notes = new Map(Object.entries(saved?.notes || {}));
-      state.auditStarted = Boolean(startedHere || state.releasedBatch
-        || [...state.notes.values()].some(note => Object.values(note).some(Boolean)));
-      state.manualRiskIds = saved?.manual_risk_ids || [];
-      const units = createAuditUnits();
-      state.reviewedUnits = new Map(units.filter(unit => state.notes.has(unit.key)).map(unit => [unit.key,unit]));
-      chooseAudit(saved?.unit_ids,saved?.reasons,saved?.requirements);
-    }
-    async function regenerateAudit() {
-      if (!state.report) return;
-      const settings = auditSettings();
-      $("audit-seed").value = settings.seed;
-      $("audit-percent").value = settings.percent;
-      state.auditParameters = settings;
-      chooseAudit();
-      state.auditStarted = true;
-      try {
-        const key = auditSessionKey();
-        if (key) sessionStorage.setItem(key,JSON.stringify(settings));
-      } catch { /* The current queue stays available without session storage. */ }
-      renderAudit();
-      if (!workspaceMode) return;
-      const sha = state.sha256;
-      scheduleAuditSave();
-      try {
-        const saved = await flushAuditSave();
-        if (state.sha256 === sha && saved?.audit?.unit_ids) {
-          chooseAudit(saved.audit.unit_ids,saved.audit.reasons,saved.audit.requirements);
-          renderAudit();
-        }
-      } catch { /* Keep the visible queue and show the save error. */ }
+      const units = createAuditUnits().map(unit => ({
+        ...unit,
+        fields:saved?.requirements?.[unit.key] || unit.fields,
+        reasons:state.releasedBatch ? saved?.reasons?.[unit.key] || unit.reasons : unit.reasons,
+      }));
+      state.auditByKey = new Map(units.map(unit => [unit.key,unit]));
+      const activeIds = saved?.selected_unit_ids ??
+        (state.releasedBatch ? saved?.unit_ids : [...state.notes].filter(([,note]) => Object.values(note).some(Boolean)).map(([key]) => key));
+      state.audit = (Array.isArray(activeIds) ? [...new Set(activeIds)] : [])
+        .map(key => state.auditByKey.get(key)).filter(Boolean);
     }
     async function restoreDataset(sha) {
       const version = ++state.load;
@@ -1511,7 +1468,6 @@
     }
     function showReleaseState() {
       $("dataset-stage").textContent = operationsMode ? (state.releasedBatch ? "已放行" : "录制准备") : "录前文本";
-      for (const id of ["audit-seed","audit-percent","pick-audit"]) $(id).disabled = Boolean(state.releasedBatch);
     }
     function renderRelease() {
       const panel = $("release");
@@ -1529,7 +1485,7 @@
         panel.append(node("p","已放行批次 " + batch,"muted small"),actions);
         return;
       }
-      panel.append(node("p","完成抽检并填写人员对照后，可预览八列录制清单。通过预览后，再确认放行并下载单页 XLSX。","muted small"),
+      panel.append(node("p","填写人员对照后，可预览八列录制清单。若已选人工抽检条目，请先完成核对。通过预览后可确认放行并下载单页 XLSX。","muted small"),
         recordingRoster());
       const actions = node("div",undefined,"actions");
       const preview = button("预览录制清单",previewRelease);
@@ -1860,7 +1816,7 @@
       const roster = state.managedByHash.get(hash) || Object.create(null);
       for (const [id,person] of Object.entries(managed?.roster || {})) roster[id] = {...person};
       Object.assign(state,{report:loaded,filename,sha256:hash,detail:null,samplePage:1,materialRows:null,focusSample:false,
-        audit:[],reviewedUnits:new Map(),notes:new Map(),profile:managed?.profile || loaded.check?.profile || null,
+        audit:[],auditByKey:new Map(),notes:new Map(),profile:managed?.profile || loaded.check?.profile || null,
         profileChoices:managed?.profiles || [],roster,releasePreview:null,releasedBatch:managed?.released_batch || null});
       document.body.classList.add("dataset-loaded");
       $("import-heading").textContent = filename;
@@ -1989,12 +1945,7 @@
       state.detail = null;
       renderSamples();
     });
-    $("pick-audit").addEventListener("click",regenerateAudit);
-    for (const id of ["audit-seed","audit-percent"]) $(id).addEventListener("input",() => {
-      if (!state.report || state.auditStarted) return;
-      chooseAudit();
-      renderAuditSummary();
-    });
+    $("pick-audit").addEventListener("click",() => showTab("samples"));
     $("download-report").addEventListener("click",downloadReport);
     if (workspaceMode) {
       $("workspace-home").hidden = false;
