@@ -6,11 +6,15 @@
 
 ## 工作流程
 
-按手头的材料选择起点。采录阶段可先检查 JSON，再分派录音。定稿阶段可复用同一检测器核对人工金标。
+新采录项目按以下顺序推进。
+
+1. **生成待录数据集。** 用 Skill 生成 `dataset.json`，保存录制文本、朗读预设、表演提示和配对关系。
+2. **录制前质检。** 把 JSON 导入检测器，处理自动检查发现的错误，再人工核对台词是否自然、提示是否可执行、同一句话能否演出两种情绪。有问题时按样本编号修订 `dataset.json`，重新导入并复检。修改了同句对照时，整组复检。
+3. **录制和听审。** 确认最新版通过检查后，按该版本分派录音。收到 WAV 后检查音质，由两人独立听审，有分歧再复核，最终生成定稿 JSON。
 
 <picture>
   <source media="(max-width: 650px)" srcset="./docs/workflow-mobile.svg">
-  <img src="./docs/workflow.svg" alt="语音情绪评测工作流。按业务需求生成待录 JSON，用离线检测器核查。WAV 经双人独立听审及分歧复核，生成定稿 JSON。再按接收要求导出评分清单。">
+  <img src="./docs/workflow.svg" alt="语音情绪评测工作流。先生成待录 JSON，再用检测器和人工核对。有问题就修订复检，通过后录音。WAV 经双人独立听审及分歧复核后生成定稿 JSON，再导出评分清单。">
 </picture>
 
 [查看大图](docs/workflow.svg) · [查看 Mermaid 源图](docs/workflow.mmd)
@@ -71,7 +75,7 @@ $skill-installer 请从 https://github.com/Xiang-mira/speech-emotion-dataset-ski
 
 > $speech-emotion-dataset 请在本项目的 my-first-eval 目录生成家庭语音助手采录数据 dataset.json。灯光状态和物品位置各一条中性，再各做一组同人同句的开心、惊讶对照，写好录制文本和表演提示，并核验配额与配对。
 
-完成后，将 `my-first-eval/dataset.json` 拖入离线检测器。打开样本详情可查看录制文本、表演提示和 WAV 文件名。需要分派录制任务时，可用下方的 `recording-list` 命令导出 Excel 可打开的 CSV。
+生成后，将 `my-first-eval/dataset.json` 拖入离线检测器。核对样本详情和对照组，有问题则修订并重新导入。录前质检通过后，可用下方的 `recording-list` 命令按通过的版本导出 Excel 可打开的 CSV。
 
 需要自行复验时，在 `voice-eval-work` 项目根目录运行下面的命令。macOS 或 Linux 将开头的 `py -3` 换为 `python3`。
 
@@ -87,7 +91,7 @@ py -3 .agents/skills/speech-emotion-dataset/scripts/pipeline.py recording-list -
 从仓库下载 HTML 文件，在浏览器中双击打开。如果 GitHub 显示 HTML 源码，下载仓库 ZIP 并解压，打开 `skills/speech-emotion-dataset/assets/speech_emotion_dataset_inspector.html`。安装 Skill 后也可以在项目的 `.agents/skills/` 下找到同名目录和文件。选择或拖入采录 JSON 或定稿 JSON，所有文件都在本机浏览器内处理。
 
 - 看场景与情绪的目标、实际条数和缺口。点问题定位样本，查看 A/B 原文、语气提示和编号。
-- 审核录制文本的自然度与可演性。成对样本按整组检查，可导出带样本编号的审核记录。
+- 审核录制文本的自然度与可演性。成对样本按整组检查。有问题时可下载报告，交给 Skill 按编号修订原始 JSON。修订后重新导入，核对问题是否解决、配额和配对是否仍正确。
 - 已有音频时，可选择含 WAV 的项目文件夹，按相对路径匹配后在页面试听。只导入 JSON 时，音频实物显示为未核验。正式音质和人工金标由音频检查与双人听审确认。
 
 ## 试用听审网页

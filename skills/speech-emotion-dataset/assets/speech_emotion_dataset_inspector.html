@@ -640,6 +640,10 @@
         [label,overallPresets.get(label) || 0,overallGold.get(label) || 0]));
       let message = blockers ? "有 " + blockers + " 项自动错误。点开问题清单核对。" : "当前导入内容的自动规则检查通过。";
       if (warning) message += " 有 " + warning + " 项待核对提示。";
+      if (report.stage === "draft") {
+        message += blockers ? " 修订 JSON 后重新导入。复检通过后再分派录音。"
+          : " 分派录音前，请人工核对台词、表演提示和同句对照。有问题时修订 JSON 并重新导入。";
+      }
       if (report.stage === "final") {
         const disagreements = rows.filter(row => report.annotations.get(row.sample_id)?.initial_disagreement === true).length;
         message += " 初审有分歧 " + disagreements + " 条。";
@@ -746,6 +750,9 @@
       const blocked = items.filter(issue => issue.severity === "error").length;
       const byIndex = new Map(state.report.rows.map(row => [row.index,row]));
       panel.replaceChildren(node("h2","问题清单"),node("p",blocked + " 项错误 · " + (items.length - blocked) + " 项提示","muted small"));
+      if (items.length && state.report.stage === "draft") {
+        panel.append(node("p","按编号修订原 JSON 后重新导入检查。可在「人工抽检」下载报告，交给 Skill 按编号修订。","muted small"));
+      }
       if (!items.length) {
         panel.append(node("p","当前导入内容的自动规则检查通过。文本自然度和表演提示仍可在人工抽检中逐条核对。","empty"));
         return;

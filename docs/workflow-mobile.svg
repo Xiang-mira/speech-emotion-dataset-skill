@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="390" height="745" viewBox="0 0 390 745" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">语音情绪评测集工作流程</title>
-  <desc id="desc">生成待录 JSON 并用离线检测器核对。录音经过双人听审和分歧复核后生成定稿 JSON。定稿、录音和接收要求用于导出评分清单。</desc>
+  <desc id="desc">先生成待录 JSON，再检测和人工核对。有问题则修订复检，通过后录音。录音经过双人听审和分歧复核后生成定稿 JSON。定稿、录音和接收要求用于导出评分清单。</desc>
   <style>
     text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; fill: #193c30; }
     .stage { font-size: 14px; font-weight: 600; fill: #267453; }
@@ -24,13 +24,13 @@
     <use href="#steps" x="24" y="72"/>
     <text class="action" x="41" y="83">确定场景、标签和配额</text>
     <text class="action" x="41" y="107">编写录制文本和表演提示</text>
-    <text class="action" x="41" y="131">用离线检测器核查</text>
+    <text class="action" x="41" y="131">生成待录 JSON</text>
     <rect class="output" x="12" y="148" width="350" height="63" rx="7"/>
     <text class="result" x="25" y="175">采录数据与配额</text>
     <text class="file" x="25" y="196">dataset.json</text>
   </g>
   <use href="#handoff-arrow" x="32" y="234"/>
-  <text class="handoff" x="49" y="249">录制人按清单录音</text>
+  <text class="handoff" x="49" y="249">检测和人工核对 → 有问题先修订复检 → 通过后录音</text>
   <g transform="translate(8 260)" aria-label="听审定稿">
     <rect class="card" width="374" height="223" rx="12"/>
     <text class="stage" x="18" y="25">听审定稿</text>
