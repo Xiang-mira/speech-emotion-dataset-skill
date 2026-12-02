@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>语音情绪评测集检测器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f7f2;
+      --card: #fff;
+      --ink: #17372d;
+      --muted: #486255;
+      --green: #18543f;
+      --green-dark: #103e30;
+      --pale: #e6f2e7;
+      --line: #d3e0d5;
+      --warn: #784909;
+      --warn-bg: #fff2d9;
+      --error: #962e26;
+      --error-bg: #fdece7;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; }
+    button, input, select, textarea { color: inherit; font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #438e68; outline-offset: 3px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 9px; font-size: clamp(29px, 5vw, 49px); font-weight: 800; line-height: 1.18; letter-spacing: -.035em; }
+    h2 { margin-bottom: 12px; font-size: 23px; line-height: 1.3; }
+    h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.4; }
+    p { margin-bottom: 12px; overflow-wrap: anywhere; }
+    .wrap { width: min(1160px, calc(100% - 44px)); margin: auto; }
+    .masthead { background: var(--green-dark); color: #f4fff5; }
+    .hero { padding: 40px 0 36px; }
+    .hero p { margin: 0; max-width: 670px; color: #d2e9d7; }
+    .hero .product { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: #d7f2da; font-size: 13px; font-weight: 650; }
+    .wave { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 35px; height: 31px; border: 1px solid #8cb49d; border-radius: 8px; }
+    .wave i { width: 3px; height: 11px; border-radius: 3px; background: #c0e9c5; }
+    .wave i:nth-child(2), .wave i:nth-child(4) { height: 16px; }
+    .wave i:nth-child(3) { height: 21px; }
+    main { padding: 26px 0 46px; }
+    .drop { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 22px 24px; border: 1.5px dashed #78a58a; border-radius: 13px; background: #fbfef9; }
+    .drop.drag { background: #d9f0df; outline: 3px solid #78a58a; outline-offset: 3px; }
+    .drop h2 { margin-bottom: 2px; font-size: 18px; }
+    .muted { color: var(--muted); }
+    .drop p { margin-bottom: 0; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+    .btn { padding: 8px 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); font-weight: 650; }
+    .btn:hover { background: var(--pale); }
+    .btn.primary { background: var(--green); border-color: var(--green); color: white; }
+    .btn.primary:hover { background: var(--green-dark); }
+    .btn.link { color: var(--green); padding: 3px 4px; border: 0; background: transparent; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .small { font-size: 13px; }
+    .notice { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--pale); color: var(--green-dark); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .notice.error { background: var(--error-bg); color: var(--error); }
+    .dataset { margin: 25px 0 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .dataset h2 { margin-bottom: 5px; overflow-wrap: anywhere; }
+    .dataset p { margin-bottom: 0; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--pale); color: var(--green-dark); font-weight: 650; font-size: 13px; }
+    .badge.error { background: var(--error-bg); color: var(--error); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .tabbar { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 19px; }
+    .tab { padding: 10px 13px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; }
+    .tab[aria-selected="true"] { color: var(--green-dark); border-bottom-color: var(--green); }
+    .tab:hover { background: var(--pale); }
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .metric, .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 17px; min-width: 0; }
+    .metric strong { display: block; font: 770 30px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--green); }
+    .metric span { color: var(--muted); }
+    .section-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 13px; }
+    .section-grid .wide { grid-column: 1 / -1; }
+    .scroll { overflow: auto; }
+    table { width: 100%; min-width: 390px; border-collapse: collapse; text-align: left; }
+    th, td { border-bottom: 1px solid var(--line); vertical-align: top; padding: 9px 10px; overflow-wrap: anywhere; }
+    th { background: var(--pale); font-weight: 670; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #f8fbf7; }
+    tr:last-child td { border-bottom: 0; }
+    .changed { color: var(--error); font-weight: 700; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
+    .field { display: grid; gap: 4px; min-width: 115px; color: var(--muted); font-size: 13px; }
+    .field.grow { flex: 1 1 210px; }
+    .field input, .field select, .field textarea { width: 100%; min-width: 0; border: 1px solid #afc7b6; border-radius: 7px; background: #fff; padding: 7px 8px; font-size: 14px; color: var(--ink); }
+    .field input[type="number"] { width: 125px; }
+    .field textarea { resize: vertical; }
+    .sample-table td:nth-child(4) { min-width: 160px; }
+    .sample-table td:first-child { min-width: 100px; }
+    .detail { margin-top: 14px; }
+    .detail > p { margin-bottom: 8px; }
+    .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 11px; }
+    .side { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: #f8fbf7; padding: 12px 13px; }
+    .side blockquote { margin: 11px 0; padding-left: 10px; border-left: 3px solid #8aba98; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .side .tip { font-size: 14px; white-space: pre-wrap; }
+    .side audio { display: block; width: 100%; height: 43px; margin-top: 5px; }
+    .issues { padding-left: 0; list-style: none; margin: 0; }
+    .issues li { border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .issues li:last-child { border-bottom: 0; }
+    .issues small { color: var(--muted); overflow-wrap: anywhere; }
+    .audit-list { display: grid; gap: 10px; margin-top: 12px; }
+    .audit-item { border: 1px solid var(--line); border-radius: 8px; background: #fcfefb; }
+    .audit-item summary { cursor: pointer; padding: 11px 13px; font-weight: 650; overflow-wrap: anywhere; }
+    .audit-item > div { padding: 0 12px 12px; }
+    .audit-form { display: grid; gap: 8px; margin-top: 10px; }
+    .audio-note { color: var(--muted); margin: 10px 0 0; }
+    .empty { color: var(--muted); margin: 17px 0; }
+    .workspace-panel { margin-top: 16px; }
+    .workspace-panel h2 { font-size: 20px; }
+    .history-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+    .history-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .history-row:last-child { border-bottom: 0; }
+    .history-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .workspace-panel a { color: var(--green-dark); text-underline-offset: 4px; }
+    .release-form { display: grid; gap: 8px; margin-bottom: 14px; }
+    .roster-row { display: grid; grid-template-columns: minmax(75px, 1fr) minmax(100px, 2fr) minmax(110px, 1fr); gap: 8px; align-items: end; }
+    .release-preview { max-height: 420px; margin-top: 12px; }
+    .batch-part { margin-top: 14px; }
+    .batch-part[open] > summary { margin-bottom: 8px; }
+    .batch-part summary { cursor: pointer; font-weight: 650; }
+    .archive-indicator { overflow-wrap: anywhere; }
+    code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+    @media (max-width: 720px) {
+      .wrap { width: calc(100% - 26px); }
+      .hero { padding: 28px 0 25px; }
+      .drop, .dataset { flex-direction: column; align-items: flex-start; }
+      .drop { padding: 16px; gap: 12px; }
+      .section-grid { grid-template-columns: minmax(0, 1fr); }
+      .tab { padding: 9px 8px; }
+      th, td { padding: 7px; }
+    }
+    @media (max-width: 440px) {
+      .roster-row { grid-template-columns: minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap hero">
+      <div class="product"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> 数据集质检</div>
+      <h1>语音情绪评测集检测器</h1>
+      <p>查看场景和情绪覆盖，定位配额与配对问题，再逐条核对文本、表演提示和录音。</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="drop" id="dropzone" aria-labelledby="import-heading">
+      <div>
+        <h2 id="import-heading">导入数据集 JSON</h2>
+        <p class="muted small">选择或拖入待录、定稿文件。文件在本机浏览器中读取。</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="choose-json">选择 JSON</button>
+        <button type="button" class="btn" id="choose-wav" disabled>选择 WAV 所在项目文件夹</button>
+      </div>
+      <input type="file" id="json-file" accept=".json,application/json" hidden>
+      <input type="file" id="wav-folder" webkitdirectory multiple hidden>
+    </section>
+    <p id="status" class="notice" role="status" hidden></p>
+    <section id="workspace-home" class="card workspace-panel" aria-labelledby="history-heading" hidden>
+      <h2 id="history-heading">最近导入</h2>
+      <ul id="history-list" class="history-list"></ul>
+      <details class="batch-part" id="batch-history">
+        <summary>已放行批次</summary>
+        <ul id="batch-list" class="history-list"></ul>
+      </details>
+    </section>
+    <p id="audio-status" class="audio-note small" role="status" hidden></p>
+    <section id="workspace" hidden>
+      <header class="dataset">
+        <div><h2 id="dataset-title"></h2><p id="dataset-description" class="muted"></p></div>
+        <span class="badge" id="dataset-stage"></span>
+      </header>
+      <nav class="tabbar" role="tablist" aria-label="检测视图">
+        <button type="button" class="tab" role="tab" id="tab-overview" aria-controls="overview">覆盖总览</button>
+        <button type="button" class="tab" role="tab" id="tab-samples" aria-controls="samples">样本与配对</button>
+        <button type="button" class="tab" role="tab" id="tab-problems" aria-controls="problems">问题清单</button>
+        <button type="button" class="tab" role="tab" id="tab-audit" aria-controls="audit">人工抽检</button>
+        <button type="button" class="tab" role="tab" id="tab-release" aria-controls="release" hidden>录制清单</button>
+      </nav>
+      <section id="overview" role="tabpanel" aria-labelledby="tab-overview"></section>
+      <section id="samples" role="tabpanel" aria-labelledby="tab-samples" hidden>
+        <div class="toolbar">
+          <label class="field grow">搜索编号、场景、原文或提示<input id="search" type="search" placeholder="如 H001、门铃"></label>
+          <label class="field">场景<select id="scene-filter"></select></label>
+          <label class="field">分组<select id="group-filter"></select></label>
+          <label class="field">说话人<select id="speaker-filter"></select></label>
+          <label class="field">朗读预设<select id="label-filter"></select></label>
+          <label class="field">人工金标<select id="gold-filter"></select></label>
+          <label class="field">配对<select id="pair-filter"><option value="">全部</option><option value="pair">配对</option><option value="single">独立样本</option></select></label>
+          <label class="field">状态<select id="issue-filter"><option value="">全部</option><option value="issue">有问题</option><option value="disagreement">初审有分歧</option><option value="missing-audio">所选文件夹缺 WAV</option></select></label>
+        </div>
+        <div id="sample-count" class="muted small" role="status"></div>
+        <div class="card scroll" id="sample-table"></div>
+        <div id="detail" class="detail card" tabindex="-1" hidden></div>
+      </section>
+      <section id="problems" role="tabpanel" aria-labelledby="tab-problems" class="card" hidden></section>
+      <section id="audit" role="tabpanel" aria-labelledby="tab-audit" class="card" hidden>
+        <h2>人工抽检</h2>
+        <p class="muted small" id="audit-explanation">每组 A/B 为一个抽检单元。按场景、朗读预设和风险项组织抽检。</p>
+        <div class="toolbar">
+          <label class="field">抽检种子<input id="audit-seed" type="text" value="speech-emotion-v1" maxlength="128"></label>
+          <label class="field">其余样本抽检比例（%）<input id="audit-percent" type="number" min="0" max="100" step="1" value="20"></label>
+          <button type="button" class="btn" id="pick-audit">生成抽检清单</button>
+          <button type="button" class="btn primary" id="download-report">下载问题与抽检报告</button>
+        </div>
+        <p id="audit-summary" class="muted small" role="status"></p>
+        <p id="audit-save-status" class="muted small" role="status" hidden></p>
+        <div id="audit-list" class="audit-list"></div>
+      </section>
+      <section id="release" role="tabpanel" aria-labelledby="tab-release" class="card" hidden></section>
+    </section>
+    <section id="batch-work" class="card workspace-panel" aria-labelledby="batch-heading" hidden>
+      <h2 id="batch-heading">录音回包与听审</h2>
+      <p class="muted small" id="batch-name"></p>
+      <div class="toolbar">
+        <label class="field grow">选择录制平台 ZIP<input type="file" id="archive-file" accept=".zip,application/zip"></label>
+        <label class="field">统一试听通道（多声道时，从 0 起）<input type="number" id="archive-channel" min="0" step="1" placeholder="按批次确认"></label>
+        <button type="button" id="archive-inspect" class="btn">预检 ZIP</button>
+        <button type="button" id="archive-commit" class="btn primary" disabled>确认入库</button>
+      </div>
+      <label id="archive-replace-label" class="small" hidden><input id="archive-replace" type="checkbox"> 此次回传为补录，确认建立新听审版本</label>
+      <p class="muted archive-indicator" id="archive-status" role="status"></p>
+      <div id="archive-result"></div>
+      <div id="listening-result"></div>
+    </section>
+  </main>
+  <script type="application/json" id="preloaded-dataset">{"filename":"dataset.json","sha":"462a78c4ea1738f8c5c769c3d4294472aab81f2e28f970d9ca86f9ae1a38eefc","dataset":{"schema_version":1,"dataset_id":"public-speech-emotion-170","metadata":{"title":"170 条中文语音情绪评测集 · 公开演示","objective":"以新编家庭语音样本复现原项目的 170 条配额、七类情绪及同人同文对照。中性为新编示例。所有情绪字段为朗读预设，未标注人工金标。"},"config":{"labels":["中性","开心","悲伤","愤怒","害怕","厌恶","惊讶"],"total_quota":170,"group_quotas":{"普通情绪":120,"中性示例":20,"同句对照":30},"scene_quotas":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"label_quotas":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"中性示例":{"中性":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5}},"new_recording_groups":["普通情绪","中性示例","同句对照"],"pair_groups":["同句对照"],"pair_combinations":[["开心","悲伤"],["开心","愤怒"],["开心","害怕"],["开心","厌恶"],["开心","惊讶"],["悲伤","愤怒"],["悲伤","害怕"],["悲伤","厌恶"],["悲伤","惊讶"],["愤怒","害怕"],["愤怒","厌恶"],["愤怒","惊讶"],["害怕","厌恶"],["害怕","惊讶"],["厌恶","惊讶"]],"scene_label_quotas":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"scene_pair_combinations":{"物件整理":[["开心","悲伤"],["悲伤","厌恶"],["愤怒","厌恶"]],"居家门窗":[["开心","愤怒"],["开心","惊讶"],["悲伤","害怕"]],"邻里交流":[["开心","害怕"],["害怕","惊讶"]],"厨房餐饮":[["开心","厌恶"],["厌恶","惊讶"]],"日程提醒":[["悲伤","愤怒"],["愤怒","惊讶"]],"回忆记录":[["悲伤","惊讶"]],"出行接送":[["愤怒","害怕"]],"快递收发":[["害怕","厌恶"]]},"forbid_label_words":true,"label_aliases":["高兴","难过","生气","恐惧","恶心"],"require_pair_target_labels":true},"samples":[{"sample_id":"E001","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"你看，回家的时候，玄关那盏小灯还替我留着。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E001.wav"},{"sample_id":"E002","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"把床头的小灯留着吧，以前这个时候总有人从门口进来。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E002.wav"},{"sample_id":"E003","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"我说了三次别关走廊灯，怎么一回头又关了？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E003.wav"},{"sample_id":"E004","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-D","text":"先别开灯，我刚才像是看见窗边有东西动了一下。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E004.wav"},{"sample_id":"E005","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"门先别关，屋里那个味道散出去再说。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E005.wav"},{"sample_id":"E006","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"这排小灯居然一盏都没坏？我还以为得全换了。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E006.wav"},{"sample_id":"E007","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"终于把阳台腾出来了，明天就能把小桌搬过去。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E007.wav"},{"sample_id":"E008","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"这个房间一下空了，脚步声都听得比以前清楚。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E008.wav"},{"sample_id":"E009","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-D","text":"出去的时候把门带上，这句话还要我重复几遍？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E009.wav"},{"sample_id":"E010","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"门已经锁上了吗？我听见门把手刚才响了一声。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E010.wav"},{"sample_id":"E011","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"把窗开大一点吧，门后面那团湿布已经馊了。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E011.wav"},{"sample_id":"E012","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"等等，外面还没天黑，隔壁的灯怎么齐刷刷都亮了？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E012.wav"},{"sample_id":"E013","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"快来，这把剪刀总算找着了，就在我手边。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E013.wav"},{"sample_id":"E014","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"这把梳子先别收，以前他每天出门都会用。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E014.wav"},{"sample_id":"E015","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"借用可以，为什么每次东西都不放回原处？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E015.wav"},{"sample_id":"E016","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-B","text":"柜子后面好像有声音，你先别伸手进去。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E016.wav"},{"sample_id":"E017","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"我手碰到抽屉底了，感觉黏糊糊的。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E017.wav"},{"sample_id":"E018","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"我找了整整一圈，钥匙竟然就挂在这儿。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E018.wav"},{"sample_id":"E019","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"原来那本书一直在沙发底下，今晚我能接着看了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E019.wav"},{"sample_id":"E020","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"这本书一直停在这页，他还说下次要讲给我听。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E020.wav"},{"sample_id":"E021","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-B","text":"你没用过这个抽屉，就别把我的东西全换一排。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E021.wav"},{"sample_id":"E022","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"箱子不应该自己动吧？你先慢一点把它放下。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E022.wav"},{"sample_id":"E023","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"这把伞先别往架子里放，伞套上还挂着一层泥浆。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E023.wav"},{"sample_id":"E024","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"原来柜子还有一层夹板，我以前从没翻到这里。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E024.wav"},{"sample_id":"E025","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"面包烤得正好，你先掰一块尝尝。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E025.wav"},{"sample_id":"E026","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"汤不用留两份了，以后桌上也少摆一个碗。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E026.wav"},{"sample_id":"E027","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"锅里还在煮，谁让你把炉子关了？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E027.wav"},{"sample_id":"E028","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-D","text":"锅那边冒的是烟吗？我不敢再靠过去。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E028.wav"},{"sample_id":"E029","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"别把碗往我这边推，那层油已经结在边沿了。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E029.wav"},{"sample_id":"E030","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"这个锅这么小，居然能装下整只南瓜。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E030.wav"},{"sample_id":"E031","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"我第一次把这道菜做成这样，连锅都没粘。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E031.wav"},{"sample_id":"E032","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"我还是照旧多煮了半杯米，煮完才想起来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E032.wav"},{"sample_id":"E033","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-D","text":"我明明说了这份留到晚上，你怎么又直接拿走了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E033.wav"},{"sample_id":"E034","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"你能来厨房一下吗？电源旁边刚刚闪了一下。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E034.wav"},{"sample_id":"E035","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"那盒放了好几天的饭都长毛了，别再掀盖了。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E035.wav"},{"sample_id":"E036","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"原来烤箱关掉以后，里面的面包还在继续长高。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E036.wav"},{"sample_id":"E037","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"太好了，周末那场演出还有两张连座。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E037.wav"},{"sample_id":"E038","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"墙上还有那个日期，可我们已经不会一起过去了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E038.wav"},{"sample_id":"E039","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"时间改了就提前告诉我，别总等到我出门才发消息。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E039.wav"},{"sample_id":"E040","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-B","text":"等一下，我好像在楼道里听见了求救声。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E040.wav"},{"sample_id":"E041","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"垃圾还没拿走，就别约人到这屋来坐。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E041.wav"},{"sample_id":"E042","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"什么，活动改到今天下午了？我刚看到通知。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E042.wav"},{"sample_id":"E043","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"原来我们都能早下班，晚点一起去喝杯茶吧。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E043.wav"},{"sample_id":"E044","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"原来连明年的同一天，也没办法把那次约定补回来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E044.wav"},{"sample_id":"E045","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-B","text":"刚刚都确认过了，你现在又要把整个安排推倒？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E045.wav"},{"sample_id":"E046","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"提醒声响了两遍，那扇安全门是不是还没关？","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E046.wav"},{"sample_id":"E047","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"清理还是先做吧，这一摊水拖到明天会更难闻。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E047.wav"},{"sample_id":"E048","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"钟刚敲了五下，我们不会已经聊了三个小时吧？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E048.wav"},{"sample_id":"E049","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"你听，刚换上的音箱一下子就有声音了。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E049.wav"},{"sample_id":"E050","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"那段留言我没舍得删，想听的时候还能点开。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E050.wav"},{"sample_id":"E051","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"先别按重启，我说的是关掉提示音。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E051.wav"},{"sample_id":"E052","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-D","text":"屏幕怎么一直亮着，刚才明明已经拔掉插头了。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E052.wav"},{"sample_id":"E053","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"耳机上沾着什么，擦干净再递给我。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E053.wav"},{"sample_id":"E054","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"原来那台旧机器还能开，我还以为它早就坏透了。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E054.wav"},{"sample_id":"E055","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"这个小台灯装回去了，按一下就能亮。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E055.wav"},{"sample_id":"E056","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"这个收音机以前每天都响，现在拨到原来的台也没人听了。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E056.wav"},{"sample_id":"E057","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-D","text":"同一个设置被改了四次，今天先把这事说清楚。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E057.wav"},{"sample_id":"E058","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"别继续试了，那个插座闻着像要烧起来。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E058.wav"},{"sample_id":"E059","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"那块屏幕上全是黏印，我不想用手再碰一次。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E059.wav"},{"sample_id":"E060","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"这么小一只音箱，放在门外也能听得这么清楚？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E060.wav"},{"sample_id":"E061","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"我的拼图只差最后一块，你看，我找到了！","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E061.wav"},{"sample_id":"E062","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"我没把那张没画完的画扔掉，它一直在抽屉里。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E062.wav"},{"sample_id":"E063","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"这张纸上写着别碰，你还往上面放湿杯子。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E063.wav"},{"sample_id":"E064","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-B","text":"先站原地别动，脚边那块木板好像松了。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E064.wav"},{"sample_id":"E065","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"画笔洗干净再收，那杯水已经浮了一层东西。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E065.wav"},{"sample_id":"E066","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"这副拼图摆起来有半张桌子大，我还以为只有一小块。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E066.wav"},{"sample_id":"E067","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"那盆一直没动静的花，今天长出两片新叶了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E067.wav"},{"sample_id":"E068","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"花盆我照常挪到太阳底下，可窗边还是只有这一盆。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E068.wav"},{"sample_id":"E069","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-B","text":"你把还没粘好的模型拿走之前，连问都没问一句？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E069.wav"},{"sample_id":"E070","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"阳台上的花盆是不是要掉下去了？你先退回来。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E070.wav"},{"sample_id":"E071","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"别把花盆托盘拿到桌面上，里头全是发黏的烂叶。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E071.wav"},{"sample_id":"E072","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"这里什么时候多了一片叶子？早上我看还没有呢。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E072.wav"},{"sample_id":"E073","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"纸箱终于送到了，猜猜我给家里买了什么。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E073.wav"},{"sample_id":"E074","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"快递是上个月就寄出的，只是现在收件的人已经不在这儿了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E074.wav"},{"sample_id":"E075","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"订单明明填的是上门，怎么又把箱子丢在外面？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E075.wav"},{"sample_id":"E076","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-D","text":"我没订东西，可门外的人一直说要我开门。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E076.wav"},{"sample_id":"E077","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"箱子看着还好，可底部沾的黑泥都快蹭到我鞋上了。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E077.wav"},{"sample_id":"E078","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"同一个小纸箱，打开以后里面居然套了五层。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E078.wav"},{"sample_id":"E079","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"都不用跑一趟了，快递员刚把东西送到了门口。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E079.wav"},{"sample_id":"E080","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"箱子里是他答应带回来的东西，今天才有人替他送到。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E080.wav"},{"sample_id":"E081","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-D","text":"门口写得清清楚楚，怎么每次都给我送到另一栋？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E081.wav"},{"sample_id":"E082","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"那个纸箱底下在往外渗水，先别碰它。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E082.wav"},{"sample_id":"E083","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"打开前先放外面，那层泡沫一直在掉细渣。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E083.wav"},{"sample_id":"E084","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"这包裹今天就到了？我刚刚才看到它发出。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E084.wav"},{"sample_id":"E085","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"这趟车赶上了，到了还能先吃碗面。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E085.wav"},{"sample_id":"E086","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"以后回去我还是坐这班车，就是没有人到站接我了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E086.wav"},{"sample_id":"E087","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"我在原地等了四十分钟，你早知道车不来了。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E087.wav"},{"sample_id":"E088","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-B","text":"这条路一盏灯都没有，我们换条亮的走吧。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E088.wav"},{"sample_id":"E089","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"这座椅扶手上全是洒干了的饮料，换个位子吧。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E089.wav"},{"sample_id":"E090","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"等等，眼前这辆车的号码跟我昨天坐的是同一个。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E090.wav"},{"sample_id":"E091","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"我选到靠窗的位置了，一路都能看外面。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E091.wav"},{"sample_id":"E092","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"那处站台改了名字，照片上却还是以前的样子。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E092.wav"},{"sample_id":"E093","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-B","text":"行李就在我脚边，你说关门就把我的包夹住了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E093.wav"},{"sample_id":"E094","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"车门怎么又关上了，我的手刚刚差点伸过去。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E094.wav"},{"sample_id":"E095","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"进来就闻见一股旧抹布的味道，咱们到门边等。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E095.wav"},{"sample_id":"E096","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"原来这条小路直接通到公园，我绕大路走了好几年。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E096.wav"},{"sample_id":"E097","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"和楼下约好了，明天就能一起去看那场球。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E097.wav"},{"sample_id":"E098","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"去楼下时我总往那个长椅看一眼，哪怕它已经空了好久。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E098.wav"},{"sample_id":"E099","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"晚上都过十点了，楼道里的音响还开这么响。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E099.wav"},{"sample_id":"E100","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-D","text":"敲门声又响了，可我已经看过门口没人。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E100.wav"},{"sample_id":"E101","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"楼梯上有一股混着烟灰和湿纸的味道，还是走外面吧。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E101.wav"},{"sample_id":"E102","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"那张老长椅搬到路对面了？我刚才还从原地走过去。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E102.wav"},{"sample_id":"E103","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"我刚试了一下，对面能听清，咱们以后可以经常打电话了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E103.wav"},{"sample_id":"E104","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"那通电话我错过了，后来就再也没等到他打回来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E104.wav"},{"sample_id":"E105","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-D","text":"门口那堆杂物今天就得搬开，说过多少回了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E105.wav"},{"sample_id":"E106","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"你先跟我说话，我不想一个人待在这条楼道里。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E106.wav"},{"sample_id":"E107","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"长椅那边留了一堆发黏的饮料杯，先别坐。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E107.wav"},{"sample_id":"E108","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"楼下那棵树这么快就开满了，我昨天看还只有花苞。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E108.wav"},{"sample_id":"E109","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"你先看这张，我把前几天拍糊的那一幕重新拍到了。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E109.wav"},{"sample_id":"E110","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"照片里桌旁的位置一直空着，我现在才敢把照片摆出来。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E110.wav"},{"sample_id":"E111","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"照片发出前先问我一声，这一点很难做到吗？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E111.wav"},{"sample_id":"E112","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-B","text":"刚才这张照片里反光的是谁？屋里明明只有我们。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E112.wav"},{"sample_id":"E113","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"你前面拍到的水沟里像结了一整层油，往旁边一点。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E113.wav"},{"sample_id":"E114","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"你看玻璃反出来的影子，原来对面也有一面镜子。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E114.wav"},{"sample_id":"E115","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"冰箱里还留了半块蛋糕，正好分成两份。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E115.wav"},{"sample_id":"E116","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"最后那段没写完的话，等了很久也没有人再接下去。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E116.wav"},{"sample_id":"E117","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-B","text":"这个问题昨天就提过，今天别又装作头一次听说。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E117.wav"},{"sample_id":"E118","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"先不要把声音关掉，我想听清那边在喊什么。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E118.wav"},{"sample_id":"E119","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"那口井边的水都发绿了，你还让我凑过去看。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E119.wav"},{"sample_id":"E120","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"这里明明只有半杯水，照片拍出来怎么看着像满的？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E120.wav"},{"sample_id":"N001","scene":"居家门窗","group":"中性示例","speaker_id":"SPK-C","text":"鞋柜上面还有一个空格，可以把拖鞋放进去。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N001.wav"},{"sample_id":"N002","scene":"居家门窗","group":"中性示例","speaker_id":"SPK-D","text":"天亮以后，窗边的小灯会自动关上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N002.wav"},{"sample_id":"N003","scene":"物件整理","group":"中性示例","speaker_id":"SPK-A","text":"遥控器放在茶几第二层，靠着纸巾盒。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N003.wav"},{"sample_id":"N004","scene":"物件整理","group":"中性示例","speaker_id":"SPK-B","text":"抽屉左边放剪刀，右边用来收胶带。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N004.wav"},{"sample_id":"N005","scene":"厨房餐饮","group":"中性示例","speaker_id":"SPK-C","text":"砂锅洗过了，锅盖放在旁边晾着。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N005.wav"},{"sample_id":"N006","scene":"厨房餐饮","group":"中性示例","speaker_id":"SPK-D","text":"豆浆在冰箱上层，早餐时再拿出来热。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N006.wav"},{"sample_id":"N007","scene":"日程提醒","group":"中性示例","speaker_id":"SPK-A","text":"提醒设在明早七点，响一次就行。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N007.wav"},{"sample_id":"N008","scene":"日程提醒","group":"中性示例","speaker_id":"SPK-B","text":"周四下午有一小时空档，先记在日历上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N008.wav"},{"sample_id":"N009","scene":"设备操作","group":"中性示例","speaker_id":"SPK-C","text":"音箱已经连上平板，可以在平板上切换歌曲。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N009.wav"},{"sample_id":"N010","scene":"设备操作","group":"中性示例","speaker_id":"SPK-D","text":"电视关了，电源插头还连在墙上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N010.wav"},{"sample_id":"N011","scene":"学习兴趣","group":"中性示例","speaker_id":"SPK-A","text":"这盆植物浇过水了，今天挪回窗边。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N011.wav"},{"sample_id":"N012","scene":"学习兴趣","group":"中性示例","speaker_id":"SPK-B","text":"胶水放在工具盒里，盖子已经拧紧了。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N012.wav"},{"sample_id":"N013","scene":"快递收发","group":"中性示例","speaker_id":"SPK-C","text":"大的纸箱到门口了，小的还在运送。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N013.wav"},{"sample_id":"N014","scene":"快递收发","group":"中性示例","speaker_id":"SPK-D","text":"取件码写在便签上，出门时记得带上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N014.wav"},{"sample_id":"N015","scene":"出行接送","group":"中性示例","speaker_id":"SPK-A","text":"到路口右转以后，再走一段就是车站。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N015.wav"},{"sample_id":"N016","scene":"出行接送","group":"中性示例","speaker_id":"SPK-B","text":"我们先坐两站，到公园门口下车。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N016.wav"},{"sample_id":"N017","scene":"邻里交流","group":"中性示例","speaker_id":"SPK-C","text":"楼道的扫帚在左边，靠近电梯的位置。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N017.wav"},{"sample_id":"N018","scene":"邻里交流","group":"中性示例","speaker_id":"SPK-D","text":"小区门口现在开的是东门，车从那里进。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N018.wav"},{"sample_id":"N019","scene":"回忆记录","group":"中性示例","speaker_id":"SPK-A","text":"这张照片横着放，左边的空白要留出来。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N019.wav"},{"sample_id":"N020","scene":"回忆记录","group":"中性示例","speaker_id":"SPK-B","text":"纸上只写了三行，从上往下读就可以。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N020.wav"},{"sample_id":"P01A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-A","text":"这封信，原来还在这儿。","intended_label":"开心","cue":"偶然找回一直想看的手写信。","pair_id":"P01","audio":"audio/P01A.wav"},{"sample_id":"P01B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-A","text":"这封信，原来还在这儿。","intended_label":"悲伤","cue":"翻到故人的旧信，想起很久没见的人。","pair_id":"P01","audio":"audio/P01B.wav"},{"sample_id":"P02A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-B","text":"你总算到家了。","intended_label":"开心","cue":"期待一起过节，见人进门时迎上去。","pair_id":"P02","audio":"audio/P02A.wav"},{"sample_id":"P02B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-B","text":"你总算到家了。","intended_label":"愤怒","cue":"等了很久且对方一直没回消息。","pair_id":"P02","audio":"audio/P02B.wav"},{"sample_id":"P03A","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-C","text":"还好，你就在我旁边。","intended_label":"开心","cue":"在人群中和同伴重逢，松口气后轻快说完。","pair_id":"P03","audio":"audio/P03A.wav"},{"sample_id":"P03B","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-C","text":"还好，你就在我旁边。","intended_label":"害怕","cue":"楼道突然停电，低声确认同伴没有走远。","pair_id":"P03","audio":"audio/P03B.wav"},{"sample_id":"P04A","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-D","text":"这个味道，我隔着门都闻到了。","intended_label":"开心","cue":"闻到期待已久的面包香，迫不及待。","pair_id":"P04","audio":"audio/P04A.wav"},{"sample_id":"P04B","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-D","text":"这个味道，我隔着门都闻到了。","intended_label":"厌恶","cue":"闻到忘记丢掉的旧食物，微微避开。","pair_id":"P04","audio":"audio/P04B.wav"},{"sample_id":"P05A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-A","text":"门口那盏灯又亮了。","intended_label":"开心","cue":"刚修好的灯恢复了，招呼身边的人来看。","pair_id":"P05","audio":"audio/P05A.wav"},{"sample_id":"P05B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-A","text":"门口那盏灯又亮了。","intended_label":"惊讶","cue":"明明刚关掉，却看见它自己亮了。","pair_id":"P05","audio":"audio/P05B.wav"},{"sample_id":"P06A","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-B","text":"我们早就说过，今天要一起去。","intended_label":"悲伤","cue":"计划没能成行，复述那句约定时声音慢下来。","pair_id":"P06","audio":"audio/P06A.wav"},{"sample_id":"P06B","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-B","text":"我们早就说过，今天要一起去。","intended_label":"愤怒","cue":"对方临时取消又没有说明，前半句读重。","pair_id":"P06","audio":"audio/P06B.wav"},{"sample_id":"P07A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-C","text":"房间里好安静，连钟都听得见。","intended_label":"悲伤","cue":"想起以前同桌吃饭的声音，后半句渐轻。","pair_id":"P07","audio":"audio/P07A.wav"},{"sample_id":"P07B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-C","text":"房间里好安静，连钟都听得见。","intended_label":"害怕","cue":"独自在陌生房间，压着嗓子确认周围动静。","pair_id":"P07","audio":"audio/P07B.wav"},{"sample_id":"P08A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-D","text":"这件外套还在，我们先收起来吧。","intended_label":"悲伤","cue":"家人离开后看到旧外套，稍停一拍再说。","pair_id":"P08","audio":"audio/P08A.wav"},{"sample_id":"P08B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-D","text":"这件外套还在，我们先收起来吧。","intended_label":"厌恶","cue":"外套沾了异味，压着气息把这句话说完。","pair_id":"P08","audio":"audio/P08B.wav"},{"sample_id":"P09A","scene":"回忆记录","group":"同句对照","speaker_id":"SPK-A","text":"盒子底下还有一张照片。","intended_label":"悲伤","cue":"认出照片里少了联系的人，声音低下来。","pair_id":"P09","audio":"audio/P09A.wav"},{"sample_id":"P09B","scene":"回忆记录","group":"同句对照","speaker_id":"SPK-A","text":"盒子底下还有一张照片。","intended_label":"惊讶","cue":"原以为盒子里只剩纸，发现照片时扬一下音。","pair_id":"P09","audio":"audio/P09B.wav"},{"sample_id":"P10A","scene":"出行接送","group":"同句对照","speaker_id":"SPK-B","text":"别再往那边走了。","intended_label":"愤怒","cue":"提醒过好几次仍被无视，前半句稳且重。","pair_id":"P10","audio":"audio/P10A.wav"},{"sample_id":"P10B","scene":"出行接送","group":"同句对照","speaker_id":"SPK-B","text":"别再往那边走了。","intended_label":"害怕","cue":"看到前方地面要塌，压着声音赶紧拦住。","pair_id":"P10","audio":"audio/P10B.wav"},{"sample_id":"P11A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-C","text":"又把这个放桌上了。","intended_label":"愤怒","cue":"桌面刚清理完就被占用，咬住开头。","pair_id":"P11","audio":"audio/P11A.wav"},{"sample_id":"P11B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-C","text":"又把这个放桌上了。","intended_label":"厌恶","cue":"桌面出现沾了残渣的旧盒子，略带嫌弃。","pair_id":"P11","audio":"audio/P11B.wav"},{"sample_id":"P12A","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-D","text":"怎么又改成这个时间了？","intended_label":"愤怒","cue":"多次临时变更影响计划，问句读得干脆。","pair_id":"P12","audio":"audio/P12A.wav"},{"sample_id":"P12B","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-D","text":"怎么又改成这个时间了？","intended_label":"惊讶","cue":"刚看完旧时间就收到新通知，中段略扬。","pair_id":"P12","audio":"audio/P12B.wav"},{"sample_id":"P13A","scene":"快递收发","group":"同句对照","speaker_id":"SPK-A","text":"里面那个东西，还在动。","intended_label":"害怕","cue":"箱子似乎从里边碰到盖子，小声说完。","pair_id":"P13","audio":"audio/P13A.wav"},{"sample_id":"P13B","scene":"快递收发","group":"同句对照","speaker_id":"SPK-A","text":"里面那个东西，还在动。","intended_label":"厌恶","cue":"盒里有沾着污物的小虫，顿一下再说后半句。","pair_id":"P13","audio":"audio/P13B.wav"},{"sample_id":"P14A","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-B","text":"你听见了吗？门外刚才有声音。","intended_label":"害怕","cue":"深夜门外有异响，压低声音并听一下。","pair_id":"P14","audio":"audio/P14A.wav"},{"sample_id":"P14B","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-B","text":"你听见了吗？门外刚才有声音。","intended_label":"惊讶","cue":"以为附近没人，冷不丁听见门外一响。","pair_id":"P14","audio":"audio/P14B.wav"},{"sample_id":"P15A","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-C","text":"等等，这个怎么闻起来是酸的？","intended_label":"厌恶","cue":"食物放久了，闻到明显异味后往后退。","pair_id":"P15","audio":"audio/P15A.wav"},{"sample_id":"P15B","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-C","text":"等等，这个怎么闻起来是酸的？","intended_label":"惊讶","cue":"以为拿到的是甜点，打开闻到酸味时停一下。","pair_id":"P15","audio":"audio/P15B.wav"}]}}</script>
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const workspaceMode = document.body.dataset.workspace === "1";
+    const fields = ["sample_id","scene","group","speaker_id","text","intended_label","cue","pair_id","audio"];
+    const views = ["overview","samples","problems","audit",...(workspaceMode ? ["release"] : [])];
+    const names = {
+      input_error:"JSON 字段错误",invalid_id:"样本编号无效",duplicate_id:"样本编号重复",
+      invalid_audio_path:"WAV 路径无效",shared_audio_path:"多个样本共用 WAV 路径",
+      missing_value:"必要内容缺失",invalid_preset:"朗读预设不在标签范围内",missing_preset:"新录样本缺少朗读预设",
+      missing_cue:"新录样本缺少表演提示",
+      unexpected_preset:"存量样本含朗读预设",source_unconfirmed:"存量录音缺少来源编号",
+      missing_pair_id:"对照样本缺少配对编号",unexpected_pair_id:"非对照分组出现配对",
+      label_in_text:"录制文本含标签词",cue_word_missing:"表演提示引用不在原文",
+      empty_text:"无有效录制文本",unexpected_text_duplicate:"组外文本重复",
+      quota_mismatch:"配额不符",pair_combinations:"配对情绪组合不符",scene_pair_combinations:"场景配对组合不符",
+      pair_size_or_id:"配对编号或条数无效",pair_speaker_id:"组内说话人不一致",pair_text:"组内原文不一致",
+      pair_group:"组内分组不一致",pair_scene:"组内场景不一致",pair_preset:"组内须使用不同的朗读预设",
+      duplicate_final:"定稿编号重复",unknown_final:"定稿编号找不到样本",invalid_gold:"人工金标不在标签范围内",
+      unfinished_or_bad_quality:"定稿版本或音质结论不合格",missing_final:"样本缺定稿",
+      same_pair_gold:"组内金标相同",pair_gold_targets:"配对金标与要求的情绪组合不符",
+      near_duplicate:"组外台词近重复",template_concentration:"句式模板集中",speaker_concentration:"情绪覆盖集中于单人",
+      revision_needs_review:"本版变更需复检",
+      missing_wav:"所选文件夹中缺 WAV",audio_unplayable:"浏览器无法播放 WAV"
+    };
+    const phrases = /“([^”\n]+)”|「([^」\n]+)」|‘([^’\n]+)’|"([^"\n]+)"/g;
+    const asText = value => typeof value === "string" ? value : "";
+    const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const blank = value => typeof value !== "string" || !value.trim();
+    const addGroup = (map, key, value) => {
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(value);
+    };
+    const getRows = (map, key) => map.get(key) || [];
+    const all = (...sequences) => Array.from(new Set(sequences.flat()));
+    const counts = (rows, field) => {
+      const result = new Map();
+      for (const row of rows) {
+        const key = typeof field === "function" ? field(row) : row[field];
+        result.set(key, (result.get(key) || 0) + 1);
+      }
+      return result;
+    };
+    function fold(text) {
+      return text.normalize("NFKC").toLowerCase().replace(/[ßẞ]/g, "ss").replace(/ς/g, "σ");
+    }
+    function normalizeText(text) {
+      return fold(text).replace(/[\s\p{P}\u0085\u001c-\u001f]/gu, "");
+    }
+    function wavePath(path) {
+      if (!path.trim() || /[\\\u0000-\u001f]/.test(path) || /^(\/|[A-Za-z]:)/.test(path)
+          || path.split("/").includes("..") || !/\.wav$/i.test(path)) return null;
+      return path.split("/").filter(part => part && part !== ".").join("/");
+    }
+    function sameSet(a, b) {
+      const left = new Set(a), right = new Set(b);
+      return left.size === right.size && [...left].every(value => right.has(value));
+    }
+    function addDesignRisks(byText, rows, add) {
+      const bigrams = new Map(), patterns = new Map();
+      for (const [normalized,members] of byText) {
+        const characters = [...normalized];
+        if (characters.length < 8) continue;
+        const grams = new Set(characters.slice(1).map((char,index) => characters[index] + char));
+        if (grams.size) bigrams.set(normalized,grams);
+        const template = normalized.replace(/\p{N}+/gu,"#");
+        if (template !== normalized) addGroup(patterns,template,members);
+      }
+      const candidatesByGram = new Map();
+      for (const [normalized,grams] of bigrams) {
+        const candidates = new Set();
+        for (const gram of grams) {
+          for (const previous of getRows(candidatesByGram,gram)) candidates.add(previous);
+          addGroup(candidatesByGram,gram,normalized);
+        }
+        for (const previous of candidates) {
+          const other = bigrams.get(previous);
+          const common = [...grams].filter(gram => other.has(gram)).length;
+          if (5 * common < 4 * (grams.size + other.size - common)) continue;
+          add("near_duplicate","字组相似度达到 80%，请确认是否覆盖不同表达或不同意图。",
+            [...byText.get(previous),...byText.get(normalized)],[],"warning");
+        }
+      }
+      for (const groups of patterns.values()) {
+        if (groups.length >= 3) {
+          add("template_concentration","有 " + groups.length + " 段原文仅数字变化。",
+            groups.flat(),[],"warning");
+        }
+      }
+      const labeled = rows.filter(row => row.speaker_id.trim() && row.intended_label);
+      if (counts(labeled,"speaker_id").size < 2) return;
+      const labels = new Map();
+      for (const row of labeled) addGroup(labels,row.intended_label,row);
+      for (const [label,members] of labels) {
+        if (members.length >= 3 && counts(members,"speaker_id").size === 1) {
+          add("speaker_concentration",label + "有 " + members.length + " 条任务，均由 " + members[0].speaker_id
+            + " 录制。核对这是有意控制变量，还是需要增加说话人。",members,[],"warning");
+        }
+      }
+    }
+    function inspectDataset(data) {
+      if (!object(data)) throw new Error("JSON 根内容应为对象。");
+      if (data.schema_version !== 1) throw new Error("当前支持 schema_version 为 1 的语音情绪评测集。");
+      if (blank(data.dataset_id) || data.dataset_id.trim() !== data.dataset_id || !object(data.metadata) || blank(data.metadata.title)
+          || blank(data.metadata.objective)) throw new Error("请填写 dataset_id、metadata.title 和 metadata.objective。");
+      if (!object(data.config)) throw new Error("缺少 config 对象。");
+      const cfg = data.config;
+      if (!Array.isArray(cfg.labels) || !cfg.labels.length || cfg.labels.some(label => blank(label) || label !== label.trim())
+          || new Set(cfg.labels).size !== cfg.labels.length) throw new Error("config.labels 应为互不重复的非空标签列表。");
+      if (!Array.isArray(data.samples) || !data.samples.length) throw new Error("samples 应包含至少一条样本。");
+      if (Object.hasOwn(data, "annotations") && !Array.isArray(data.annotations)) throw new Error("annotations 应为列表。");
+
+      const result = {data, labels:cfg.labels, rows:[], pairs:new Map(), issues:[], annotations:new Map(),
+        stage:Object.hasOwn(data, "annotations") ? "final" : "draft"};
+      const add = (code, detail, rows = [], explicitIds = [], severity = "error") => {
+        result.issues.push({code, detail, rows:rows.map(row => row.index),
+          sample_ids:all(rows.map(row => row.sample_id).filter(Boolean), explicitIds), severity});
+      };
+      const malformed = path => add("input_error", path);
+      function stringList(key) {
+        const values = Object.hasOwn(cfg,key) ? cfg[key] : [];
+        if (Array.isArray(values) && values.every(item => !blank(item))) return new Set(values);
+        malformed("config." + key + " 应为非空字符串列表");
+        return new Set();
+      }
+      const pairGroups = stringList("pair_groups");
+      const newGroups = stringList("new_recording_groups");
+      const existingGroups = stringList("existing_recording_groups");
+      const forbidden = all(cfg.labels, [...stringList("label_aliases")]);
+      if ([...newGroups].some(group => existingGroups.has(group))) malformed("新录分组与存量录音分组重叠");
+      for (const key of ["forbid_label_words","check_cue_quotes","require_pair_target_labels"]) {
+        if (Object.hasOwn(cfg, key) && typeof cfg[key] !== "boolean") malformed("config." + key + " 应为布尔值");
+      }
+
+      const byId = new Map(), byAudio = new Map(), byText = new Map(), byScene = new Map(), byGroup = new Map();
+      for (const [index, sample] of data.samples.entries()) {
+        if (!object(sample)) {
+          malformed("samples[" + index + "] 应为对象");
+          continue;
+        }
+        const row = Object.fromEntries(fields.map(field => [field, asText(sample[field])]));
+        row.index = index;
+        row.audioPath = wavePath(row.audio);
+        result.rows.push(row);
+        for (const field of fields) {
+          if (typeof sample[field] !== "string") add("input_error", "samples[" + index + "]." + field + " 应为字符串", [row]);
+        }
+        for (const [field,value] of Object.entries(sample)) {
+          if (fields.includes(field) || field === "human_label") continue;
+          const valid = field !== "channel" ? typeof value === "string"
+            : ((Number.isInteger(value) && value >= 0) || (typeof value === "string" && /^(0|[1-9]\d*)?$/.test(value)));
+          if (!valid) add("input_error", "samples[" + index + "]." + field + " 值无效", [row]);
+        }
+        if (Object.hasOwn(sample, "human_label")) add("input_error", "人工金标应保存在 annotations 中", [row]);
+        if (blank(row.sample_id) || row.sample_id !== row.sample_id.trim() || /[\u0000-\u001f]/.test(row.sample_id)) {
+          add("invalid_id", "编号应有内容，首尾无空白", [row]);
+        }
+        addGroup(byId, row.sample_id, row);
+        addGroup(byScene, row.scene, row);
+        addGroup(byGroup, row.group, row);
+        if (!row.audioPath) add("invalid_audio_path", row.audio || "路径为空", [row]);
+        else addGroup(byAudio, row.audioPath.toLowerCase(), row);
+        if (row.pair_id) addGroup(result.pairs, row.pair_id, row);
+        for (const field of ["scene","group","text"]) {
+          if (blank(row[field])) add("missing_value", field, [row]);
+        }
+        if (row.intended_label && !cfg.labels.includes(row.intended_label)) add("invalid_preset", row.intended_label, [row]);
+        if (newGroups.has(row.group) && !row.intended_label) add("missing_preset", row.group, [row]);
+        if (newGroups.has(row.group) && blank(row.cue)) {
+          add("missing_cue", "录制前请补充可执行的表演提示", [row], [], "warning");
+        }
+        if (existingGroups.has(row.group)) {
+          if (row.intended_label) add("unexpected_preset", row.group, [row]);
+          if (blank(sample.source_id)) add("source_unconfirmed", row.group, [row]);
+        }
+        if (pairGroups.has(row.group) && !row.pair_id) add("missing_pair_id", row.group, [row]);
+        if (pairGroups.size && !pairGroups.has(row.group) && row.pair_id) add("unexpected_pair_id", row.pair_id, [row]);
+        if (cfg.forbid_label_words === true) {
+          const words = forbidden.filter(word => fold(row.text).includes(fold(word)));
+          if (words.length) add("label_in_text", words.join("、"), [row]);
+        }
+        if (cfg.check_cue_quotes !== false) {
+          for (const match of row.cue.matchAll(phrases)) {
+            const word = match.slice(1).find(Boolean);
+            if (!row.text.includes(word)) add("cue_word_missing", "“" + word + "”", [row]);
+          }
+        }
+        const normalized = normalizeText(row.text);
+        if (!normalized) add("empty_text", "原文应含有效的可朗读文字", [row]);
+        addGroup(byText, normalized, row);
+      }
+      for (const [id, rows] of byId) {
+        if (rows.length > 1) add("duplicate_id", id || "空编号", rows);
+      }
+      for (const [path, rows] of byAudio) {
+        if (rows.length > 1) add("shared_audio_path", path, rows);
+      }
+      for (const [id, rows] of result.pairs) {
+        if (rows.length !== 2 || id !== id.trim() || !id.trim()) {
+          add("pair_size_or_id", id + " 实有 " + rows.length + " 条，应为 2 条", rows);
+          continue;
+        }
+        const [a,b] = rows;
+        for (const field of ["speaker_id","text"]) {
+          if (!a[field].trim() || a[field] !== b[field]) add("pair_" + field, id, rows);
+        }
+        for (const field of ["scene","group"]) {
+          if (a[field] !== b[field]) add("pair_" + field, id, rows);
+        }
+        const mustHavePresets = !existingGroups.has(a.group) || a.intended_label || b.intended_label;
+        if (mustHavePresets && (!a.intended_label || !b.intended_label || a.intended_label === b.intended_label)) {
+          add("pair_preset", id, rows);
+        }
+      }
+      for (const rows of byText.values()) {
+        if (rows.length > 1 && !(rows.length === 2 && rows[0].pair_id && rows[0].pair_id === rows[1].pair_id)) {
+          add("unexpected_text_duplicate", "统一全半角并去除空白和标点后文本重复", rows);
+        }
+      }
+      if (result.stage === "draft") addDesignRisks(byText,result.rows,add);
+
+      function quotas(name, targets, actual, locate) {
+        if (targets === undefined) return;
+        if (!object(targets)) return malformed("config." + name + " 应为数值对象");
+        for (const [key, want] of Object.entries(targets)) {
+          if (!Number.isInteger(want) || want < 0) malformed("config." + name + "." + key + " 应为非负整数");
+          else {
+            const got = actual.get(key) || 0;
+            if (want !== got) add("quota_mismatch", name + "." + key + " 目标 " + want + "，实有 " + got, locate(key));
+          }
+        }
+      }
+      function nestedQuotas(name, groups, labelOf) {
+        const desired = cfg[name];
+        if (desired === undefined) return;
+        if (!object(desired)) return malformed("config." + name + " 应按分组或场景设置");
+        for (const [key, target] of Object.entries(desired)) {
+          const rows = getRows(groups, key);
+          quotas(name + "." + key, target, counts(rows, labelOf), label => {
+            const matching = rows.filter(row => labelOf(row) === label);
+            return matching.length ? matching : rows;
+          });
+        }
+      }
+      if (Object.hasOwn(cfg, "total_quota")) {
+        quotas("total_quota", {all:cfg.total_quota}, new Map([["all",data.samples.length]]), () => []);
+      }
+      quotas("scene_quotas", cfg.scene_quotas, counts(result.rows, "scene"), key => getRows(byScene, key));
+      quotas("group_quotas", cfg.group_quotas, counts(result.rows, "group"), key => getRows(byGroup, key));
+      nestedQuotas("label_quotas", byGroup, row => row.intended_label);
+      nestedQuotas("scene_label_quotas", byScene, row => row.intended_label);
+      const combo = values => JSON.stringify([...values].sort());
+      function combinations(path, targets, pairs, code, rows) {
+        if (!Array.isArray(targets) || targets.some(pair => !Array.isArray(pair) || pair.length !== 2
+          || pair[0] === pair[1] || !pair.every(label => cfg.labels.includes(label)))) {
+          return malformed("config." + path + " 应为不同有效标签组成的两项列表");
+        }
+        const expected = counts(targets, combo);
+        const actual = counts(pairs, pair => combo(pair.map(row => row.intended_label)));
+        const mismatch = all([...expected.keys()], [...actual.keys()]).filter(key => (expected.get(key) || 0) !== (actual.get(key) || 0));
+        if (mismatch.length) {
+          const detail = mismatch.map(key => JSON.parse(key).join("／") + " 目标 " + (expected.get(key) || 0) + "，实有 " + (actual.get(key) || 0));
+          add(code, path + " · " + detail.join("；"), rows);
+        }
+      }
+      if (Object.hasOwn(cfg, "pair_combinations")) {
+        combinations("pair_combinations", cfg.pair_combinations, [...result.pairs.values()], "pair_combinations",[]);
+      }
+      if (Object.hasOwn(cfg, "scene_pair_combinations")) {
+        if (!object(cfg.scene_pair_combinations)) malformed("config.scene_pair_combinations 应按场景设置");
+        else for (const [scene, targets] of Object.entries(cfg.scene_pair_combinations)) {
+          const pairs = [...result.pairs.values()].filter(rows => rows.every(row => row.scene === scene));
+          combinations("scene_pair_combinations." + scene, targets, pairs, "scene_pair_combinations",getRows(byScene,scene));
+        }
+      }
+      if (result.stage === "final") {
+        for (const [index, annotation] of data.annotations.entries()) {
+          if (!object(annotation)) {
+            malformed("annotations[" + index + "] 应为对象");
+            continue;
+          }
+          const id = annotation.sample_id, rows = getRows(byId, id);
+          for (const field of ["sample_id","human_label","quality","version"]) {
+            if (typeof annotation[field] !== "string") {
+              add("input_error", "annotations[" + index + "]." + field + " 应为字符串", rows);
+            }
+          }
+          if (typeof id !== "string") continue;
+          if (result.annotations.has(id)) add("duplicate_final", id, rows, [id]);
+          result.annotations.set(id, annotation);
+          if (!rows.some(row => row.audioPath)) add("unknown_final", id, rows, [id]);
+          if (!cfg.labels.includes(annotation.human_label)) add("invalid_gold", id, rows, [id]);
+          if (blank(annotation.version) || annotation.quality !== "pass") add("unfinished_or_bad_quality", id, rows, [id]);
+          if (annotation.initial_disagreement !== null && typeof annotation.initial_disagreement !== "boolean") {
+            add("input_error", "annotations[" + index + "].initial_disagreement 应为布尔值或 null", rows, [id]);
+          }
+        }
+        for (const row of result.rows) {
+          if (!result.annotations.has(row.sample_id)) add("missing_final", row.sample_id, [row]);
+        }
+        nestedQuotas("gold_quotas", byGroup, row => validGold(result,row));
+        for (const [id, rows] of result.pairs) {
+          if (rows.length !== 2) continue;
+          const labels = rows.map(row => result.annotations.get(row.sample_id)?.human_label);
+          if (!labels.every(Boolean)) continue;
+          if (labels[0] === labels[1]) add("same_pair_gold", id, rows);
+          if (cfg.require_pair_target_labels === true && !sameSet(labels, rows.map(row => row.intended_label))) {
+            add("pair_gold_targets", id, rows);
+          }
+        }
+      }
+      if (Object.hasOwn(data, "annotation_source")) {
+        const source = data.annotation_source;
+        if (result.stage !== "final" || !object(source) || blank(source.file) || /[\\/:]/.test(source.file)
+            || typeof source.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(source.sha256)) {
+          malformed("annotation_source 需要 annotations，且应提供文件名及 SHA-256");
+        }
+      }
+      result.byGroup = byGroup;
+      result.byScene = byScene;
+      result.uniqueTextCount = byText.size - Number(byText.has(""));
+      return result;
+    }
+
+    function validGold(report,row) {
+      const annotation = report.annotations.get(row.sample_id);
+      return annotation && report.labels.includes(annotation.human_label)
+        && annotation.quality === "pass" && !blank(annotation.version) ? annotation.human_label : "";
+    }
+
+    const state = {report:null, filename:"", sha256:null, tab:"overview", detail:null, audioFiles:null,
+      audioErrors:new Map(), objectUrls:[], audit:[], reviewedUnits:new Map(), notes:new Map(), load:0,
+      managedByHash:new Map(), roster:Object.create(null), releasePreview:null, releasedBatch:null,
+      batchId:null, batchLoad:0, statusLoad:0, batchStatus:null, zipPreview:null, archiveBusy:false};
+    const filters = ["search","scene-filter","group-filter","speaker-filter","label-filter","gold-filter","pair-filter","issue-filter"];
+    function node(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text !== undefined) element.textContent = String(text);
+      if (className) element.className = className;
+      return element;
+    }
+    function button(text, action, className = "btn") {
+      const element = node("button",text,className);
+      element.type = "button";
+      element.addEventListener("click",action);
+      return element;
+    }
+    function table(headers, rows, className = null) {
+      const table = node("table",undefined,className);
+      const head = table.createTHead().insertRow();
+      for (const header of headers) {
+        const column = node("th",header);
+        column.scope = "col";
+        head.append(column);
+      }
+      const body = table.createTBody();
+      for (const cells of rows) {
+        const row = body.insertRow();
+        for (const content of cells) {
+          const cell = row.insertCell();
+          if (content instanceof Node) cell.append(content);
+          else cell.textContent = String(content ?? "—");
+        }
+      }
+      return table;
+    }
+    function section(title, contents, wide = false) {
+      const card = node("section",undefined,"card" + (wide ? " wide" : ""));
+      card.append(node("h3",title),contents);
+      return card;
+    }
+    function sorted(values) {
+      return [...values].sort((a,b) => a.localeCompare(b,"zh-CN",{numeric:true}));
+    }
+    function showStatus(text, failed = false) {
+      $("status").classList.toggle("error",failed);
+      $("status").hidden = !text;
+      $("status").textContent = text;
+    }
+    function populateSelect(id, options, allText) {
+      $(id).replaceChildren();
+      $(id).append(new Option(allText,""));
+      for (const value of options) $(id).append(new Option(value,value));
+    }
+    function resetFilters() {
+      for (const id of filters) $(id).value = "";
+    }
+    function showTab(tab) {
+      state.tab = tab;
+      releaseAudio();
+      for (const view of views) {
+        $(view).hidden = view !== tab;
+        $("tab-" + view).setAttribute("aria-selected",String(view === tab));
+        $("tab-" + view).tabIndex = view === tab ? 0 : -1;
+      }
+      if (tab === "overview") renderOverview();
+      if (tab === "problems") renderProblems();
+      if (tab === "samples") renderSamples();
+      if (tab === "audit") renderAudit();
+      if (tab === "release") renderRelease();
+    }
+    function openSample(row, reset = false) {
+      if (reset) resetFilters();
+      state.detail = row.index;
+      showTab("samples");
+      $("detail").focus();
+    }
+    function selectCoverage(scene, label, gold = false) {
+      resetFilters();
+      $("scene-filter").value = scene;
+      $(gold ? "gold-filter" : "label-filter").value = label;
+      state.detail = null;
+      showTab("samples");
+      $("sample-count").scrollIntoView({block:"nearest"});
+    }
+    function jumpFilter(id, value) {
+      resetFilters();
+      $(id).value = value;
+      state.detail = null;
+      showTab("samples");
+    }
+    function evidenceStatus() {
+      if (!state.report) return;
+      const rows = state.report.rows;
+      const matched = rows.filter(row => state.audioFiles?.has(row.audioPath)).length;
+      const text = state.audioFiles
+        ? "所选项目文件夹匹配 " + matched + " / " + rows.length + " 条 WAV。点样本编号可试听。"
+        : (state.report.stage === "draft" ? "待录数据 · " : "定稿数据 · ") + "音频实物未核验。选择含清单相对路径的项目文件夹可定位和试听。";
+      $("audio-status").textContent = text;
+      $("audio-status").hidden = false;
+    }
+    function goldFor(row) {
+      return asText(state.report.annotations.get(row.sample_id)?.human_label);
+    }
+    function issueList() {
+      const missing = (state.audioFiles ? state.report.rows.filter(row => row.audioPath && !state.audioFiles.has(row.audioPath)) : [])
+        .map(row => ({code:"missing_wav",detail:row.audio,sample_ids:[row.sample_id],rows:[row.index],severity:"warning"}));
+      return [...state.report.issues,...missing,...state.audioErrors.values()];
+    }
+    function hasIssueSet() {
+      return new Set(issueList().flatMap(issue => issue.rows));
+    }
+    function metric(name, value, click) {
+      const item = node("div",undefined,"metric");
+      item.append(node("strong",value),click ? button(name,click,"btn link") : node("span",name));
+      return item;
+    }
+    function delta(actual, expected) {
+      if (!Number.isInteger(expected)) return "—";
+      const difference = actual - expected;
+      return difference ? node("span",difference > 0 ? "+" + difference : difference,"changed") : "0";
+    }
+    function renderOverview() {
+      const report = state.report, cfg = report.data.config, rows = report.rows;
+      const issues = issueList();
+      const blockers = issues.filter(issue => issue.severity === "error").length;
+      const warning = issues.length - blockers;
+      const gold = rows.filter(row => validGold(report,row)).length;
+      const overview = $("overview"), metrics = node("div",undefined,"metric-grid");
+      metrics.append(metric("全部样本",report.data.samples.length,() => selectCoverage("","")),
+        metric("不同原文",report.uniqueTextCount),
+        metric("配对组数",report.pairs.size,() => jumpFilter("pair-filter","pair")),
+        metric("说话人编号",counts(rows.filter(row => row.speaker_id.trim()),"speaker_id").size),
+        metric("有效人工金标",gold),
+        metric("自动错误",blockers,() => showTab("problems")));
+      const grid = node("div",undefined,"section-grid");
+      const sceneNames = sorted(all([...report.byScene.keys()],Object.keys(cfg.scene_quotas || {}),
+        Object.keys(cfg.scene_label_quotas || {}),Object.keys(cfg.scene_pair_combinations || {})));
+      const groups = sorted(all([...report.byGroup.keys()],Object.keys(cfg.group_quotas || {})));
+      const fromCount = (map, target, names, filter) => names.map(name => {
+        const actual = getRows(map,name).length;
+        const goal = Number.isInteger(target?.[name]) ? target[name] : null;
+        return [name ? button(name,() => jumpFilter(filter,name),"btn link") : "（空）",
+          goal,actual,delta(actual,goal)];
+      });
+      const distribution = (heading, headers, items, wide) => {
+        const scroll = node("div",undefined,"scroll");
+        scroll.append(table(headers,items));
+        grid.append(section(heading,scroll,wide));
+      };
+      distribution("场景覆盖",["场景","目标","实有","差额"],fromCount(report.byScene,cfg.scene_quotas,sceneNames,"scene-filter"));
+      distribution("分组覆盖",["分组","目标","实有","差额"],fromCount(report.byGroup,cfg.group_quotas,groups,"group-filter"));
+      const validCfg = object(cfg.scene_label_quotas) ? cfg.scene_label_quotas : {};
+      const sceneRows = [];
+      for (const scene of sceneNames) {
+        const members = getRows(report.byScene,scene);
+        const presets = counts(members,"intended_label"), finals = counts(members,row => validGold(report,row));
+        const sceneLabels = all(report.labels,[...presets.keys()].filter(Boolean),[...finals.keys()].filter(Boolean),
+          Object.keys(validCfg[scene] || {}));
+        for (const label of sceneLabels) {
+          const actual = presets.get(label) || 0, final = finals.get(label) || 0;
+          const goal = validCfg[scene]?.[label];
+          const preset = actual ? button(actual,() => selectCoverage(scene,label),"btn link") : actual;
+          const human = final ? button(final,() => selectCoverage(scene,label,true),"btn link") : final;
+          sceneRows.push([scene || "（空）",label,Number.isInteger(goal) ? goal : null,preset,delta(actual,goal),human]);
+        }
+      }
+      distribution("场景 × 情绪",["场景","情绪","预设目标","预设实有","预设差额","人工金标"],sceneRows,true);
+      const bySpeaker = counts(rows,"speaker_id");
+      distribution("说话人分布",["说话人编号","样本数"],sorted(bySpeaker.keys()).map(id =>
+        [id ? button(id,() => jumpFilter("speaker-filter",id),"btn link") : "（未分配）",bySpeaker.get(id)]));
+      const labelValues = all(report.labels,rows.map(row => row.intended_label).filter(Boolean));
+      const overallPresets = counts(rows,"intended_label"), overallGold = counts(rows,row => validGold(report,row));
+      distribution("情绪分布",["情绪","朗读预设","人工金标"],labelValues.map(label =>
+        [label,overallPresets.get(label) || 0,overallGold.get(label) || 0]));
+      const speakerLabels = new Map();
+      for (const row of rows) if (row.speaker_id && row.intended_label) addGroup(speakerLabels,row.speaker_id,row);
+      if (speakerLabels.size) {
+        distribution("说话人 × 朗读预设",["说话人",...labelValues],sorted(speakerLabels.keys()).map(id => {
+          const labels = counts(speakerLabels.get(id),"intended_label");
+          return [button(id,() => jumpFilter("speaker-filter",id),"btn link"),...labelValues.map(label => {
+            const count = labels.get(label) || 0;
+            if (!count) return 0;
+            return button(count,() => {
+              resetFilters();
+              $("speaker-filter").value = id;
+              $("label-filter").value = label;
+              state.detail = null;
+              showTab("samples");
+            },"btn link");
+          })];
+        }),true);
+      }
+      const lengths = [...new Set(rows.map(row => normalizeText(row.text)).filter(Boolean))].map(value => [...value].length);
+      const lengthBuckets = [["1–8 字",8],["9–20 字",20],["21–40 字",40],["41 字及以上",Infinity]];
+      let lower = 0;
+      distribution("原文字数分布",["区间","不同原文数"],lengthBuckets.map(([title,upper]) => {
+        const count = lengths.filter(value => value > lower && value <= upper).length;
+        lower = upper;
+        return [title,count];
+      }));
+      let message = blockers ? "有 " + blockers + " 项自动错误。点开问题清单核对。" : "当前导入内容的自动规则检查通过。";
+      if (warning) message += " 有 " + warning + " 项待核对提示。";
+      if (report.stage === "draft") {
+        message += blockers ? " 修订 JSON 后重新导入。复检通过后再分派录音。"
+          : " 分派录音前，请人工核对台词、表演提示和同句对照。有问题时修订 JSON 并重新导入。";
+      }
+      if (report.stage === "final") {
+        const disagreements = rows.filter(row => report.annotations.get(row.sample_id)?.initial_disagreement === true).length;
+        message += " 初审有分歧 " + disagreements + " 条。";
+      }
+      overview.replaceChildren(metrics,node("p",message,"muted small"),grid);
+    }
+    function sampleFilter(row, issues) {
+      const needle = $("search").value.trim().toLowerCase();
+      const annotation = state.report.annotations.get(row.sample_id);
+      const pairMode = $("pair-filter").value;
+      const issueMode = $("issue-filter").value;
+      const specified = (id,value) => !$(id).value || $(id).value === value;
+      return (!needle || [row.sample_id,row.scene,row.pair_id,row.text,row.cue,row.speaker_id].some(v => v.toLowerCase().includes(needle)))
+        && specified("scene-filter",row.scene) && specified("label-filter",row.intended_label)
+        && specified("group-filter",row.group) && specified("speaker-filter",row.speaker_id)
+        && specified("gold-filter",validGold(state.report,row))
+        && (!pairMode || Boolean(row.pair_id) === (pairMode === "pair"))
+        && (!issueMode || issueMode === "issue" && issues.has(row.index)
+          || issueMode === "disagreement" && annotation?.initial_disagreement === true
+          || issueMode === "missing-audio" && state.audioFiles && row.audioPath && !state.audioFiles.has(row.audioPath));
+    }
+    function renderSamples() {
+      releaseAudio();
+      const report = state.report, issues = hasIssueSet(), selected = report.rows.filter(row => sampleFilter(row,issues));
+      $("sample-count").textContent = "显示 " + selected.length + " / " + report.rows.length + " 条";
+      if (!selected.length) $("sample-table").replaceChildren(node("p","没有符合条件的样本。","empty"));
+      else {
+        const entries = selected.map(row => {
+          const annotation = report.annotations.get(row.sample_id), gold = goldFor(row);
+          const id = button(row.sample_id || "第 " + (row.index + 1) + " 条（空编号）",() => openSample(row),"btn link");
+          const info = [issues.has(row.index) ? "有问题" : "",annotation?.initial_disagreement === true ? "初审有分歧" : ""].filter(Boolean);
+          return [id,row.scene || "—",row.pair_id || "—",row.text,row.intended_label || "—",gold || "—",info.join(" · ") || "—"];
+        });
+        $("sample-table").replaceChildren(table(["编号","场景","配对","录制文本","朗读预设","人工金标","状态"],entries,"sample-table"));
+      }
+      const found = selected.find(row => row.index === state.detail);
+      const container = $("detail");
+      container.hidden = !found;
+      container.replaceChildren();
+      if (found) {
+        const members = found.pair_id ? getRows(report.pairs,found.pair_id) : [found];
+        container.append(node("h3",found.pair_id ? "配对 " + found.pair_id : "样本 " + found.sample_id));
+        container.append(sampleCards(members));
+      }
+    }
+    function releaseAudio() {
+      for (const url of state.objectUrls) URL.revokeObjectURL(url);
+      state.objectUrls = [];
+    }
+    function addAudio(container,row) {
+      if (!state.audioFiles) return;
+      const file = state.audioFiles.get(row.audioPath);
+      if (!file) {
+        container.append(node("p","所选文件夹中未匹配到 WAV。","muted small"));
+        return;
+      }
+      const start = button("试听 " + row.sample_id, () => {
+        const player = node("audio");
+        player.controls = true;
+        player.preload = "none";
+        player.setAttribute("aria-label",row.sample_id + " 录音");
+        const url = URL.createObjectURL(file);
+        state.objectUrls.push(url);
+        const reportError = () => {
+          if (state.audioErrors.has(row.index)) return;
+          state.audioErrors.set(row.index,{code:"audio_unplayable",detail:row.audio,rows:[row.index],
+            sample_ids:[row.sample_id],severity:"warning"});
+          container.append(node("p","浏览器无法播放此 WAV。","muted small"));
+        };
+        player.addEventListener("error",reportError,{once:true});
+        start.replaceWith(player);
+        player.src = url;
+        player.play().catch(error => { if (error.name === "NotSupportedError") reportError(); });
+      });
+      container.append(start);
+    }
+    function sampleCards(members) {
+      const layout = node("div",undefined,"sides");
+      for (const [index,row] of members.entries()) {
+        const card = node("article",undefined,"side");
+        const annotation = state.report.annotations.get(row.sample_id);
+        const title = (row.pair_id && index < 2 ? (index === 0 ? "A · " : "B · ") : "") + (row.sample_id || "空编号");
+        card.append(node("h3",title),
+          node("p",[row.scene || "场景未填",row.group || "分组未填",row.speaker_id || "说话人未分配"].join(" · "),"muted small"),
+          node("span","朗读预设 " + (row.intended_label || "—"),"badge"),
+          node("blockquote",row.text || "（空原文）"),node("p",row.cue ? "表演提示　" + row.cue : "表演提示未填","tip"));
+        if (annotation) {
+          const disagreement = annotation.initial_disagreement === true ? " · 初审有分歧" : "";
+          card.append(node("p","人工金标 " + (asText(annotation.human_label) || "—") + " · 音质 "
+            + (annotation.quality === "pass" ? "合格" : "待确认") + disagreement,"muted small"));
+        }
+        if (row.audio) {
+          const path = node("p",undefined,"muted small");
+          path.append(node("code",row.audio));
+          card.append(path);
+        }
+        addAudio(card,row);
+        layout.append(card);
+      }
+      return layout;
+    }
+    function renderProblems() {
+      const panel = $("problems"), items = issueList();
+      const blocked = items.filter(issue => issue.severity === "error").length;
+      const byIndex = new Map(state.report.rows.map(row => [row.index,row]));
+      panel.replaceChildren(node("h2","问题清单"),node("p",blocked + " 项错误 · " + (items.length - blocked) + " 项提示","muted small"));
+      if (items.length && state.report.stage === "draft") {
+        panel.append(node("p","按编号修订原 JSON 后重新导入检查。可在「人工抽检」下载报告，交给 Skill 按编号修订。","muted small"));
+      }
+      if (!items.length) {
+        panel.append(node("p","当前导入内容的自动规则检查通过。文本自然度和表演提示仍可在人工抽检中逐条核对。","empty"));
+        return;
+      }
+      const list = node("ul",undefined,"issues");
+      for (const item of items) {
+        const row = node("li");
+        row.append(node("span",item.severity === "error" ? "错误" : "提示","badge " + (item.severity === "error" ? "error" : "warn")),
+          node("strong","　" + (names[item.code] || item.code)),
+          node("div",item.detail,"small muted"));
+        const targets = item.rows.map(index => byIndex.get(index)).filter(Boolean);
+        if (targets.length) {
+          const holder = node("div",undefined,"actions");
+          for (const target of targets.slice(0,12)) holder.append(button(target.sample_id || "第 " + (target.index + 1) + " 条",() => openSample(target,true),"btn link"));
+          if (targets.length > 12) holder.append(node("span","另有 " + (targets.length - 12) + " 条，见报告。","small muted"));
+          row.append(holder);
+        }
+        list.append(row);
+      }
+      panel.append(list);
+    }
+    function createAuditUnits() {
+      const units = new Map();
+      for (const row of state.report.rows) {
+        const key = row.pair_id ? "pair:" + row.pair_id : row.sample_id ? "sample:" + row.sample_id : "row:" + row.index;
+        addGroup(units,key,row);
+      }
+      const issues = new Map();
+      for (const item of state.report.issues) for (const row of item.rows) issues.set(row,(issues.get(row) || 0) + (item.severity === "error" ? 2 : 1));
+      return [...units].map(([key,members]) => ({key,members,
+        rank:members.reduce((sum,row) => sum + (issues.get(row.index) || 0),0)}));
+    }
+    function auditSettings() {
+      const seed = $("audit-seed").value.trim() || "speech-emotion-v1";
+      const value = $("audit-percent").valueAsNumber;
+      const percent = Number.isInteger(value) && value >= 0 && value <= 100 ? value : 20;
+      return {seed,percent};
+    }
+    function auditHash(text) {
+      let hash = 2166136261;
+      for (const byte of new TextEncoder().encode(text)) hash = Math.imul(hash ^ byte,16777619);
+      return hash >>> 0;
+    }
+    function chooseAudit(savedIds) {
+      const {seed,percent} = auditSettings();
+      $("audit-seed").value = seed;
+      $("audit-percent").value = percent;
+      const unitList = createAuditUnits();
+      if (Array.isArray(savedIds) && savedIds.length) {
+        const byKey = new Map(unitList.map(unit => [unit.key,unit]));
+        state.audit = savedIds.map(id => byKey.get(id)).filter(Boolean);
+        return;
+      }
+      for (const unit of unitList) unit.hash = auditHash(seed + "\0" + unit.key);
+      unitList.sort((a,b) => a.hash - b.hash || (a.key < b.key ? -1 : Number(a.key > b.key)));
+      const chosen = new Map(), covered = new Set();
+      const coverageKey = row => JSON.stringify([row.scene,row.intended_label]);
+      const take = unit => {
+        chosen.set(unit.key,unit);
+        for (const row of unit.members) covered.add(coverageKey(row));
+      };
+      for (const unit of unitList) if (unit.key.startsWith("pair:") || unit.rank) take(unit);
+      for (const unit of unitList) if (unit.members.some(row => !covered.has(coverageKey(row)))) take(unit);
+      const remaining = unitList.filter(unit => !chosen.has(unit.key));
+      for (const unit of remaining.slice(0,Math.ceil(remaining.length * percent / 100))) take(unit);
+      state.audit = [...chosen.values()];
+    }
+    function auditVerdict(unit) {
+      const notes = state.notes.get(unit.key) || {};
+      const keys = unit.key.startsWith("pair:") ? ["text","cue","contrast"] : ["text","cue"];
+      if (keys.some(key => notes[key] === "revise")) return "需修改";
+      return keys.every(key => notes[key] === "pass") ? "通过" : "待核对";
+    }
+    function renderAuditSummary() {
+      const summary = $("audit-summary");
+      if (!state.audit.length) {
+        summary.textContent = "生成抽检清单后，可逐项记录台词和提示的核对意见。";
+        return;
+      }
+      const total = state.audit.reduce((count,unit) => count + unit.members.length,0);
+      const finished = state.audit.filter(unit => auditVerdict(unit) === "通过").length;
+      const revise = state.audit.filter(unit => auditVerdict(unit) === "需修改").length;
+      summary.textContent = finished + " / " + state.audit.length + " 个抽检单元通过，共 " + total
+        + " 条样本。需修改 " + revise + " 个单元。" + (workspaceMode ? "" : "关闭前可下载报告保存意见。");
+    }
+    function reviewField(caption,key,notes,tag = "select") {
+      const label = node("label",caption,"field");
+      const input = node(tag);
+      if (tag === "select") {
+        for (const [value,text] of [["","待核对"],["pass","通过"],["revise","需修改"]]) input.append(new Option(text,value));
+      } else {
+        input.rows = 2;
+        input.maxLength = 4000;
+        input.placeholder = "记录需要调整的词句或演绎建议";
+      }
+      input.disabled = Boolean(workspaceMode && state.releasedBatch);
+      input.value = notes[key] || "";
+      input.addEventListener("input",() => {
+        notes[key] = input.value;
+        state.releasePreview = null;
+        renderAuditSummary();
+        scheduleAuditSave();
+      });
+      label.append(input);
+      return label;
+    }
+    function renderAudit() {
+      const list = $("audit-list");
+      renderAuditSummary();
+      if (!state.audit.length) {
+        list.replaceChildren();
+        return;
+      }
+      const cards = state.audit.map(unit => {
+        const [first] = unit.members;
+        const item = node("details",undefined,"audit-item");
+        const description = (first.pair_id ? "配对 " + first.pair_id : "样本 " + first.sample_id)
+          + " · " + (first.scene || "场景未填写") + (unit.rank ? " · 有问题" : "");
+        const caption = node("summary",description + " · " + auditVerdict(unit));
+        item.append(caption);
+        item.addEventListener("input",() => { caption.textContent = description + " · " + auditVerdict(unit); });
+        item.addEventListener("toggle",() => {
+          if (!item.open || item.children.length > 1) return;
+          const content = node("div");
+          content.append(sampleCards(unit.members));
+          const notes = state.notes.get(unit.key) || {};
+          state.notes.set(unit.key,notes);
+          state.reviewedUnits.set(unit.key,unit);
+          const form = node("div",undefined,"audit-form");
+          form.append(reviewField("台词自然度与场景贴合","text",notes),reviewField("表演提示可执行性","cue",notes));
+          if (first.pair_id) form.append(reviewField("两种语气均可成立","contrast",notes));
+          form.append(reviewField("备注","note",notes,"textarea"));
+          content.append(form);
+          item.append(content);
+        });
+        return item;
+      });
+      list.replaceChildren(...cards);
+    }
+    function downloadReport() {
+      const checks = issueList().map(({rows,...issue}) => ({...issue,sample_rows:rows.map(index => index + 1)}));
+      const auditUnits = new Map(state.audit.map(unit => [unit.key,unit]));
+      for (const [key,unit] of state.reviewedUnits) {
+        if (Object.values(state.notes.get(key)).some(Boolean)) auditUnits.set(key,unit);
+      }
+      const audits = [...auditUnits.values()].map(unit => {
+        const notes = state.notes.get(unit.key) || {};
+        return {sample_ids:unit.members.map(row => row.sample_id),pair_id:unit.members[0].pair_id || null,
+          scene:unit.members[0].scene, text:notes.text || null,cue:notes.cue || null,
+          contrast:notes.contrast || null,note:notes.note || ""};
+      });
+      const data = {report_version:1,dataset_id:state.report.data.dataset_id,dataset_file:state.filename,
+        dataset_sha256:state.sha256,stage:state.report.stage,exported_at:new Date().toISOString(),
+        sampling:auditSettings(),
+        summary:{sample_count:state.report.data.samples.length,unique_text_count:state.report.uniqueTextCount,
+          pair_count:state.report.pairs.size},issues:checks,audits};
+      const file = new Blob([JSON.stringify(data,null,2) + "\n"],{type:"application/json;charset=utf-8"});
+      const url = URL.createObjectURL(file);
+      const link = node("a");
+      link.href = url;
+      link.download = "speech-emotion-inspection-report.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),1000);
+    }
+    async function workspaceRequest(path, body, extraHeaders = {}) {
+      const headers = {...extraHeaders};
+      const options = {headers,credentials:"same-origin",cache:"no-store"};
+      if (body !== undefined) {
+        options.method = "POST";
+        headers["X-Workspace-Action"] = "1";
+        if (body instanceof Blob) {
+          headers["Content-Type"] = extraHeaders["Content-Type"] || "application/octet-stream";
+          options.body = body;
+        } else {
+          headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(body);
+        }
+      }
+      const response = await fetch("/api/workspace" + path,options);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || result.message || "工作台请求失败（" + response.status + "）");
+      return result;
+    }
+    function formatTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("zh-CN",{hour12:false});
+    }
+    function openLink(title,value,external = false) {
+      if (!value) return null;
+      let url;
+      try { url = new URL(value,location.href); }
+      catch { return null; }
+      const permitted = external
+        ? url.protocol === "https:" || (url.protocol === "http:" && ["localhost","127.0.0.1","[::1]"].includes(url.hostname))
+        : url.origin === location.origin;
+      if (!permitted || url.username || url.password) return null;
+      const link = node("a",title,"btn");
+      link.href = url.href;
+      if (external) {
+        link.target = "_blank";
+        link.rel = "noreferrer noopener";
+      }
+      return link;
+    }
+    function listItems(id,values,empty,create) {
+      const elements = values.map(create);
+      if (!elements.length) elements.push(node("li",empty,"muted small"));
+      $(id).replaceChildren(...elements);
+    }
+    function historyItem(title,summary,action,actionText) {
+      const item = node("li",undefined,"history-row"), meta = node("div",undefined,"history-meta");
+      meta.append(node("strong",title));
+      if (summary) meta.append(node("span",summary,"small muted"));
+      item.append(meta,button(actionText,action,"btn"));
+      return item;
+    }
+    async function refreshHistory() {
+      if (!workspaceMode) return;
+      try {
+        const result = await workspaceRequest("/history");
+        listItems("history-list",result.history || [],"成功导入的最近 5 个版本会显示在这里。",entry => {
+          const labels = {draft:"待质检",blocked:"有阻断问题",pending:"待质检",passed:"抽检通过",released:"已放行",final:"定稿数据"};
+          const status = labels[entry.status] || entry.status || "";
+          const summary = [entry.filename,entry.samples === undefined ? "" : entry.samples + " 条",
+            formatTime(entry.imported_at),status].filter(Boolean).join(" · ");
+          return historyItem(entry.title || entry.filename,summary,() => restoreDataset(entry.sha),"打开版本");
+        });
+        listItems("batch-list",result.batches || [],"尚无已放行批次。",entry => {
+          const batch = typeof entry === "string" ? {batch_id:entry} : entry;
+          const id = batch.batch_id || batch.id;
+          return historyItem(batch.title || id,[id,formatTime(batch.created_at)].filter(Boolean).join(" · "),
+            () => openBatch(id),"查看录音与听审");
+        });
+      } catch (error) {
+        listItems("history-list",[],error.message,() => null);
+      }
+    }
+    const auditWrites = new Map();
+    let pendingAudit = null, auditTimer = null;
+    function auditSnapshot() {
+      const notes = Object.fromEntries([...state.notes].map(([key,value]) => [key,{...value}]));
+      const risks = state.report.issues.filter(item => item.severity === "warning").flatMap(item => item.sample_ids);
+      return {...auditSettings(),unit_ids:state.audit.map(unit => unit.key),notes,risk_ids:[...new Set(risks)]};
+    }
+    function auditSaveStatus(sha,text) {
+      if (state.sha256 !== sha) return;
+      $("audit-save-status").hidden = false;
+      $("audit-save-status").textContent = text;
+    }
+    function flushAuditSave() {
+      if (!workspaceMode || !state.sha256) return Promise.resolve();
+      const sha = state.sha256;
+      if (pendingAudit?.sha !== sha) return auditWrites.get(sha) || Promise.resolve();
+      const {payload} = pendingAudit;
+      pendingAudit = null;
+      clearTimeout(auditTimer);
+      auditSaveStatus(sha,"正在保存抽检记录…");
+      const previous = auditWrites.get(sha) || Promise.resolve();
+      const write = previous.catch(() => {}).then(() => workspaceRequest("/datasets/" + sha + "/audit",payload));
+      auditWrites.set(sha,write);
+      write.then(() => {
+        if (auditWrites.get(sha) === write && pendingAudit?.sha !== sha) auditSaveStatus(sha,"抽检记录已保存。");
+      }).catch(error => {
+        if (auditWrites.get(sha) === write) {
+          if (state.sha256 === sha && !pendingAudit) pendingAudit = {sha,payload};
+          auditSaveStatus(sha,"抽检记录保存失败。可重新生成队列后重试，或先下载抽检报告。" + error.message);
+        }
+      });
+      return write;
+    }
+    function scheduleAuditSave() {
+      if (!workspaceMode || !state.sha256) return;
+      const sha = state.sha256;
+      pendingAudit = {sha,payload:auditSnapshot()};
+      clearTimeout(auditTimer);
+      auditSaveStatus(sha,"抽检记录待保存…");
+      auditTimer = setTimeout(() => { flushAuditSave().catch(() => {}); },260);
+    }
+    function restoreAudit(saved) {
+      $("audit-seed").value = saved?.seed || "speech-emotion-v1";
+      $("audit-percent").value = Number.isInteger(saved?.percent) ? saved.percent : 20;
+      state.notes = new Map(Object.entries(saved?.notes || {}));
+      const units = createAuditUnits();
+      state.reviewedUnits = new Map(units.filter(unit => state.notes.has(unit.key)).map(unit => [unit.key,unit]));
+      chooseAudit(saved?.unit_ids);
+    }
+    async function regenerateAudit() {
+      releaseAudio();
+      chooseAudit();
+      renderAudit();
+      if (!workspaceMode) return;
+      const sha = state.sha256;
+      scheduleAuditSave();
+      try {
+        const saved = await flushAuditSave();
+        if (state.sha256 === sha && saved?.audit?.unit_ids) {
+          chooseAudit(saved.audit.unit_ids);
+          renderAudit();
+        }
+      } catch { /* Keep the visible queue and show the save error. */ }
+    }
+    async function restoreDataset(sha) {
+      const version = ++state.load;
+      try {
+        await flushAuditSave();
+        const result = await workspaceRequest("/datasets/" + sha);
+        if (version !== state.load) return;
+        if (result.sha !== sha) throw new Error("工作台返回的数据集版本与请求不符。");
+        openDataset(result.dataset,result.filename,result.sha,result);
+        $("dataset-title").scrollIntoView({block:"nearest"});
+      } catch (error) {
+        if (version === state.load) showStatus(error.message
+          + (state.report ? " 当前页面仍显示 " + state.filename + "。" : ""),true);
+      } finally {
+        if (version === state.load) await refreshHistory();
+      }
+    }
+    function restoreLinkedDataset() {
+      const sha = new URLSearchParams(location.hash.slice(1)).get("dataset");
+      if (sha === null) return false;
+      if (!/^[a-f0-9]{64}$/i.test(sha)) {
+        showStatus("检测器链接中的数据集版本无效。",true);
+        return false;
+      }
+      restoreDataset(sha.toLowerCase());
+      return true;
+    }
+    function recordingRoster() {
+      const oldGroups = new Set(state.report.data.config.existing_recording_groups || []);
+      const ids = sorted(new Set(state.report.rows.filter(row => !oldGroups.has(row.group)).map(row => row.speaker_id).filter(Boolean)));
+      const form = node("div",undefined,"release-form");
+      for (const id of ids) {
+        const record = state.roster[id] || {name:"",gender:""};
+        state.roster[id] = record;
+        const row = node("div",undefined,"roster-row");
+        const nameField = node("label","录制人","field"), name = node("input");
+        name.type = "text";
+        name.maxLength = 100;
+        name.value = record.name || "";
+        name.setAttribute("aria-label",id + " 录制人");
+        const genderField = node("label","性别","field"), gender = node("select");
+        gender.setAttribute("aria-label",id + " 性别");
+        for (const [title,value] of [["请选择",""],["男","男"],["女","女"]]) gender.append(new Option(title,value));
+        gender.value = record.gender || "";
+        const changed = () => {
+          record.name = name.value.trim();
+          record.gender = gender.value;
+          state.releasePreview = null;
+          $("release-preview").replaceChildren();
+          $("confirm-release").disabled = true;
+        };
+        name.addEventListener("input",changed);
+        gender.addEventListener("change",changed);
+        nameField.append(name);
+        genderField.append(gender);
+        row.append(node("strong",id),nameField,genderField);
+        form.append(row);
+      }
+      return form;
+    }
+    function rosterSnapshot() {
+      return Object.fromEntries(Object.entries(state.roster).map(([id,record]) => [id,{...record}]));
+    }
+    function showReleaseState() {
+      $("dataset-stage").textContent = state.releasedBatch ? "已放行"
+        : state.report.stage === "final" ? "定稿数据" : "待录数据";
+      for (const id of ["audit-seed","audit-percent","pick-audit"]) $(id).disabled = Boolean(state.releasedBatch);
+    }
+    function renderRelease() {
+      const panel = $("release");
+      panel.replaceChildren(node("h2","录制清单"));
+      if (state.report.stage !== "draft") {
+        panel.append(node("p","请打开待录版本，完成质检和人员分配后导出录制清单。","muted small"));
+        return;
+      }
+      if (state.releasedBatch) {
+        const actions = node("div",undefined,"actions");
+        const batch = state.releasedBatch;
+        const link = openLink("下载已放行的 XLSX","/api/workspace/batches/" + encodeURIComponent(batch) + "/workbook");
+        if (link) actions.append(link);
+        actions.append(button("打开该批次的录音与听审",() => openBatch(batch)));
+        panel.append(node("p","已放行批次 " + batch,"muted small"),actions);
+        return;
+      }
+      panel.append(node("p","完成抽检并填写人员对照后，可预览八列录制清单。通过预览后，再确认放行并下载单页 XLSX。","muted small"),
+        recordingRoster());
+      const actions = node("div",undefined,"actions");
+      const preview = button("预览录制清单",previewRelease);
+      preview.id = "preview-release";
+      const confirm = button("确认放行并下载 XLSX",confirmRelease,"btn primary");
+      confirm.id = "confirm-release";
+      confirm.disabled = !state.releasePreview?.ready;
+      actions.append(preview,confirm);
+      const output = node("div");
+      output.id = "release-preview";
+      output.setAttribute("aria-live","polite");
+      panel.append(actions,output);
+      renderReleasePreview();
+    }
+    function renderReleasePreview() {
+      const output = $("release-preview"), result = state.releasePreview;
+      output.replaceChildren();
+      if (!result) return;
+      const errors = result.errors || [];
+      if (errors.length) {
+        const list = node("ul",undefined,"issues");
+        for (const error of errors) list.append(node("li",typeof error === "string" ? error : error.message || error.detail || error.code));
+        output.append(list);
+      }
+      if (result.header?.length && result.rows?.length) {
+        const scroll = node("div",undefined,"scroll release-preview");
+        scroll.append(table(result.header,result.rows));
+        output.append(node("p",result.rows.length + " 条录制任务","small muted"),scroll);
+      }
+    }
+    async function previewRelease() {
+      const sha = state.sha256, roster = rosterSnapshot();
+      const control = $("preview-release");
+      control.disabled = true;
+      try {
+        await flushAuditSave();
+        if (sha !== state.sha256) return;
+        const result = await workspaceRequest("/datasets/" + sha + "/preview",{roster});
+        if (sha !== state.sha256 || state.tab !== "release" || JSON.stringify(roster) !== JSON.stringify(rosterSnapshot())) return;
+        state.releasePreview = result;
+        $("confirm-release").disabled = !result.ready;
+        renderReleasePreview();
+      } catch (error) {
+        if (sha === state.sha256 && state.tab === "release") {
+          $("release-preview").replaceChildren(node("p",error.message,"notice error"));
+        }
+      } finally { control.disabled = false; }
+    }
+    async function confirmRelease() {
+      const sha = state.sha256, roster = rosterSnapshot();
+      $("confirm-release").disabled = true;
+      try {
+        await flushAuditSave();
+        if (sha !== state.sha256) return;
+        const result = await workspaceRequest("/datasets/" + sha + "/release",{roster});
+        if (sha !== state.sha256) return;
+        state.releasedBatch = result.batch_id;
+        showReleaseState();
+        const link = openLink("下载 XLSX",result.workbook_url);
+        if (link) {
+          document.body.append(link);
+          link.click();
+          link.remove();
+        }
+        showStatus("已放行批次 " + result.batch_id + "。");
+        renderRelease();
+        await refreshHistory();
+      } catch (error) {
+        if (sha === state.sha256 && state.tab === "release") {
+          $("release-preview").replaceChildren(node("p",error.message,"notice error"));
+          $("confirm-release").disabled = !state.releasePreview?.ready;
+        }
+      }
+    }
+    function appendArchiveIssues(container,title,items) {
+      if (!items?.length) return;
+      const list = node("ul",undefined,"issues");
+      for (const item of items) {
+        const message = [item.sample_id,item.path,item.message || item.detail || item.code].filter(Boolean).join(" · ");
+        list.append(node("li",message));
+      }
+      container.append(node("h3",title),list);
+    }
+    function renderArchive(report) {
+      const container = $("archive-result");
+      container.replaceChildren();
+      appendArchiveIssues(container,"需修正",report.errors);
+      appendArchiveIssues(container,"复听提示",report.warnings);
+      if (report.samples?.length) {
+        const details = node("details",undefined,"batch-part");
+        const scroll = node("div",undefined,"scroll release-preview");
+        details.append(node("summary","查看 " + report.samples.length + " 个匹配样本的音频参数"),scroll);
+        const samples = report.samples.map(item => [item.sample_id,item.path || item.audio,
+          Number.isFinite(item.duration_seconds) ? item.duration_seconds.toFixed(2) : "—",
+          item.sample_rate,item.sample_width_bits,item.channels,item.channel ?? "待确认",
+          Number.isFinite(item.rms_dbfs) ? item.rms_dbfs.toFixed(1) : "—",
+          Number.isFinite(item.peak_clip_ratio) ? (item.peak_clip_ratio * 100).toFixed(2) + "%" : "—"]);
+        scroll.append(table(["样本编号","ZIP 文件","时长（秒）","采样率（Hz）","位深","总声道","试听通道","RMS（dBFS）","削波比例"],samples));
+        container.append(details);
+      }
+    }
+    function updateArchiveControls() {
+      const file = $("archive-file").files[0];
+      const hasRevision = Boolean(state.batchStatus?.latest);
+      $("archive-replace-label").hidden = !hasRevision;
+      $("archive-file").disabled = state.archiveBusy;
+      $("archive-channel").disabled = state.archiveBusy;
+      $("archive-replace").disabled = state.archiveBusy;
+      $("archive-inspect").disabled = state.archiveBusy || !file;
+      $("archive-commit").disabled = state.archiveBusy || !file || !state.zipPreview?.ok
+        || Boolean(state.zipPreview?.required_channel_count)
+        || hasRevision && !$("archive-replace").checked;
+    }
+    function resetArchivePreview() {
+      state.zipPreview = null;
+      $("archive-result").replaceChildren();
+      $("archive-status").textContent = $("archive-file").files[0] ? "文件已选择，预检 ZIP 后可确认入库。" : "";
+      updateArchiveControls();
+    }
+    async function archiveAction(commit) {
+      const id = state.batchId, load = state.batchLoad;
+      const file = $("archive-file").files[0];
+      if (!file || !id || state.archiveBusy || (commit && $("archive-commit").disabled)) return;
+      const input = $("archive-channel");
+      if (input.value !== "" && (!Number.isInteger(input.valueAsNumber) || input.valueAsNumber < 0)) {
+        $("archive-status").textContent = "试听通道填写从 0 开始的整数。";
+        return;
+      }
+      const query = new URLSearchParams({commit:commit ? "1" : "0",replace:$("archive-replace").checked ? "1" : "0"});
+      if (input.value !== "") query.set("channel",String(input.valueAsNumber));
+      state.archiveBusy = true;
+      updateArchiveControls();
+      $("archive-status").textContent = commit ? "正在写入听审批次…" : "正在核对 ZIP 和音频…";
+      try {
+        const result = await workspaceRequest("/batches/" + encodeURIComponent(id) + "/archive?" + query,file,
+          {"X-Filename":encodeURIComponent(file.name)});
+        if (load !== state.batchLoad || state.batchId !== id) return;
+        state.zipPreview = result;
+        renderArchive(result);
+        if (!result.ok) {
+          $("archive-status").textContent = "发现 " + (result.errors?.length || 0) + " 个需修正的问题。";
+        } else if (result.required_channel_count) {
+          $("archive-status").textContent = result.required_channel_count + " 条多声道样本需要确认试听通道，填写后重新预检。";
+        } else if (commit) {
+          $("archive-status").textContent = "录音已入库，可分派听审。";
+          $("archive-file").value = "";
+          state.zipPreview = null;
+          $("archive-replace").checked = false;
+          await refreshBatch();
+        } else {
+          $("archive-status").textContent = "预检通过。核对提示后可确认入库。";
+        }
+      } catch (error) {
+        if (load === state.batchLoad) {
+          state.zipPreview = null;
+          $("archive-status").textContent = error.message;
+        }
+      } finally {
+        if (load === state.batchLoad) {
+          state.archiveBusy = false;
+          updateArchiveControls();
+        }
+      }
+    }
+    function namedArtifacts(container,artifacts) {
+      if (!artifacts?.length) return;
+      const links = node("div",undefined,"actions");
+      for (const item of artifacts) {
+        const link = openLink(item.name,item.url);
+        if (link) links.append(link);
+      }
+      if (links.childElementCount) container.append(node("h3","定稿交付"),links);
+    }
+    function renderReviewStats(container,stats) {
+      if (!stats) return;
+      const panels = node("div",undefined,"metric-grid");
+      panels.append(metric("听审人 1 已提交",String(stats.progress?.r1?.submitted ?? 0) + " / " + stats.total),
+        metric("听审人 2 已提交",String(stats.progress?.r2?.submitted ?? 0) + " / " + stats.total));
+      const result = stats.agreement;
+      if (!result) {
+        container.append(panels,node("p","两份初审都提交后可查看一致性统计。","muted small"));
+        return;
+      }
+      const rate = Number.isFinite(result.initial_agreement_rate)
+        ? (result.initial_agreement_rate * 100).toFixed(1) + "%" : "不可计算";
+      panels.append(metric("初审情绪一致率",rate),metric("双有效样本",result.both_valid),
+        metric("待复核",result.pending),metric("有效人工金标",result.valid_gold));
+      container.append(panels,node("p","一致率按两人都判音质合格且提交有效标签的样本计算（"
+        + result.agree_valid + " / " + result.both_valid + "）。","muted small"));
+      const detail = node("div",undefined,"scroll");
+      detail.append(table(["情绪分歧","音质分歧","无法判断","需补录","完整对照"],
+        [[result.emotion_disagreements,result.quality_disagreements,result.uncertain,result.needs_rerecord,
+          result.covered_target_pairs + " / " + result.target_pairs]]));
+      const labels = sorted(all(Object.keys(result.confusion || {}),
+        ...Object.values(result.confusion || {}).map(values => Object.keys(values))));
+      if (labels.length) detail.append(node("h3","初审标签交叉表", "batch-part"),
+        table(["听审人 1 ／ 听审人 2",...labels],labels.map(label =>
+          [label,...labels.map(other => result.confusion?.[label]?.[other] || 0)])));
+      for (const [name,groups] of [["场景",result.by_scene],["采录分组",result.by_group]]) {
+        if (Object.keys(groups || {}).length) detail.append(node("h3",name + "听审覆盖","batch-part"),
+          table([name,"任务","双有效","一致","金标"],Object.entries(groups).map(([key,value]) =>
+            [key,value.total,value.both_valid,value.agree_valid,value.valid_gold])));
+      }
+      container.append(detail);
+    }
+    async function finalizeBatch(revision,file,results,control) {
+      const batch = state.batchId, load = state.batchLoad;
+      control.disabled = true;
+      results.replaceChildren(node("p","正在核验金标、音频和对照…","muted small"));
+      try {
+        const payload = {revision};
+        if (file) {
+          const profile = JSON.parse(await file.text());
+          if (!object(profile)) throw new Error("评分格式配置须为 JSON 对象。");
+          payload.profile = profile;
+        }
+        const result = await workspaceRequest("/batches/" + encodeURIComponent(batch) + "/finalize",payload);
+        if (load !== state.batchLoad) return;
+        results.replaceChildren();
+        namedArtifacts(results,result.artifacts);
+      } catch (error) {
+        if (load === state.batchLoad) results.replaceChildren(node("p",error.message,"notice error"));
+      } finally { control.disabled = false; }
+    }
+    function renderListening(status) {
+      const panel = $("listening-result");
+      panel.replaceChildren();
+      const latest = status.latest;
+      if (!latest) {
+        panel.append(node("p","录音入库后会生成两个独立听审入口。","muted small"));
+        return;
+      }
+      const actions = node("div",undefined,"toolbar batch-part");
+      actions.append(node("strong","听审版本 " + latest.revision));
+      for (const [role,title] of [["r1","打开听审人 1"],["r2","打开听审人 2"]]) {
+        const link = openLink(title,latest.review_links?.[role],true);
+        if (link) actions.append(link);
+      }
+      if (status.revisions?.length > 1) {
+        const versions = node("select",undefined,"btn");
+        versions.setAttribute("aria-label","听审版本");
+        for (const revision of status.revisions) {
+          const key = typeof revision === "string" ? revision : revision.revision;
+          if (key) versions.append(new Option(key,key));
+        }
+        versions.value = latest.revision;
+        versions.addEventListener("change",() => { refreshBatch(versions.value); });
+        actions.append(versions);
+      }
+      actions.append(button("刷新听审进度",() => refreshBatch(latest.revision)));
+      panel.append(actions);
+      if (!latest.stats) return;
+      renderReviewStats(panel,latest.stats);
+      const form = node("div",undefined,"toolbar batch-part");
+      const profileLabel = node("label","评分格式配置（可选）","field");
+      const profile = node("input");
+      profile.type = "file";
+      profile.accept = ".json,application/json";
+      profileLabel.append(profile);
+      const result = node("div");
+      result.setAttribute("aria-live","polite");
+      const submit = button("核验并导出定稿",() => finalizeBatch(latest.revision,profile.files[0],result,submit),"btn primary");
+      submit.disabled = latest.stats.agreement?.valid_gold !== latest.stats.total;
+      form.append(profileLabel,submit);
+      panel.append(form,result);
+      namedArtifacts(panel,latest.artifacts);
+    }
+    async function refreshBatch(revision = null) {
+      const batch = state.batchId, load = state.batchLoad;
+      const request = ++state.statusLoad;
+      try {
+        const status = await workspaceRequest("/batches/" + encodeURIComponent(batch) + "/status"
+          + (revision ? "?revision=" + encodeURIComponent(revision) : ""));
+        if (load !== state.batchLoad || request !== state.statusLoad) return;
+        state.batchStatus = status;
+        renderListening(status);
+        updateArchiveControls();
+      } catch (error) {
+        if (load === state.batchLoad && request === state.statusLoad) {
+          $("listening-result").replaceChildren(node("p",error.message,"notice error"));
+        }
+      }
+    }
+    async function openBatch(id) {
+      if (!id) return;
+      if (state.archiveBusy) {
+        $("archive-status").textContent = "当前 ZIP 正在处理，完成后可切换批次。";
+        return;
+      }
+      state.batchLoad++;
+      Object.assign(state,{batchId:id,batchStatus:null,archiveBusy:false});
+      $("batch-work").hidden = false;
+      $("batch-name").textContent = "已放行批次 " + id;
+      $("archive-file").value = "";
+      $("archive-channel").value = "";
+      $("archive-replace").checked = false;
+      $("listening-result").replaceChildren(node("p","正在读取听审进度…","muted small"));
+      resetArchivePreview();
+      $("batch-work").scrollIntoView({block:"start"});
+      await refreshBatch();
+    }
+    function openDataset(data, filename, hash, managed = null) {
+      const loaded = inspectDataset(data);
+      for (const [items,severity] of [[managed?.check?.errors,"error"],[managed?.check?.warnings,"warning"]]) {
+        for (const item of items || []) {
+          const affected = new Set(item.sample_ids || []);
+          const duplicates = loaded.issues.some(issue => issue.code === item.code && sameSet(issue.sample_ids,affected));
+          if (duplicates) continue;
+          loaded.issues.push({code:item.code,detail:item.detail,sample_ids:[...affected],
+            rows:loaded.rows.filter(row => affected.has(row.sample_id)).map(row => row.index),severity});
+        }
+      }
+      releaseAudio();
+      if (state.sha256 && workspaceMode) state.managedByHash.set(state.sha256,state.roster);
+      const roster = state.managedByHash.get(hash) || Object.create(null);
+      for (const [id,person] of Object.entries(managed?.roster || {})) roster[id] = {...person};
+      Object.assign(state,{report:loaded,filename,sha256:hash,detail:null,audioFiles:null,
+        audioErrors:new Map(),audit:[],reviewedUnits:new Map(),notes:new Map(),
+        roster,releasePreview:null,releasedBatch:managed?.released_batch || null});
+      $("dataset-title").textContent = data.metadata.title;
+      $("dataset-description").textContent = data.metadata.objective + "　编号 " + data.dataset_id;
+      showReleaseState();
+      $("workspace").hidden = false;
+      $("choose-wav").disabled = false;
+      $("wav-folder").value = "";
+      $("audit-save-status").hidden = true;
+      populateSelect("scene-filter",sorted(all([...loaded.byScene.keys()],Object.keys(data.config.scene_quotas || {}),
+        Object.keys(data.config.scene_label_quotas || {}),Object.keys(data.config.scene_pair_combinations || {})).filter(Boolean)),"全部");
+      populateSelect("group-filter",sorted(all([...loaded.byGroup.keys()],Object.keys(data.config.group_quotas || {})).filter(Boolean)),"全部");
+      populateSelect("speaker-filter",sorted(all(loaded.rows.map(row => row.speaker_id)).filter(Boolean)),"全部");
+      populateSelect("label-filter",all(loaded.labels,loaded.rows.map(row => row.intended_label).filter(Boolean)),"全部");
+      populateSelect("gold-filter",loaded.labels,"全部");
+      resetFilters();
+      restoreAudit(managed?.audit);
+      evidenceStatus();
+      showTab("overview");
+      showStatus("已导入 " + filename + "，格式版本 " + data.schema_version + "。");
+    }
+    async function loadFile(file) {
+      const version = ++state.load;
+      showStatus("正在读取 " + file.name);
+      try {
+        if (workspaceMode) {
+          await flushAuditSave();
+          const loaded = await workspaceRequest("/datasets",file,{"X-Filename":encodeURIComponent(file.name)});
+          if (version !== state.load) return;
+          openDataset(loaded.dataset,loaded.filename,loaded.sha,loaded);
+          await refreshHistory();
+          return;
+        }
+        const bytes = await file.arrayBuffer();
+        let content;
+        try {
+          content = new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+        } catch {
+          throw new Error("请将文件另存为 UTF-8 JSON。");
+        }
+        let data;
+        try {
+          data = JSON.parse(content);
+        } catch (error) {
+          throw new Error("JSON 语法有误。\n" + error.message);
+        }
+        let hash = null;
+        if (crypto.subtle) {
+          try {
+            const digest = await crypto.subtle.digest("SHA-256",bytes);
+            hash = [...new Uint8Array(digest)].map(n => n.toString(16).padStart(2,"0")).join("");
+          } catch { /* Inspection remains available when digest is unavailable. */ }
+        }
+        if (version !== state.load) return;
+        openDataset(data,file.name,hash);
+      } catch (error) {
+        if (version !== state.load) return;
+        showStatus("无法打开 " + file.name + "。 " + error.message + (state.report ? "\n当前页面仍显示 " + state.filename + "。" : ""),true);
+      }
+    }
+    function loadWavFolder(files) {
+      if (!state.report || !files.length) return;
+      state.audioFiles = new Map();
+      state.audioErrors = new Map();
+      for (const file of files) {
+        const rel = file.webkitRelativePath.split("/").slice(1).join("/");
+        const path = wavePath(rel);
+        if (path) state.audioFiles.set(path,file);
+      }
+      evidenceStatus();
+      showTab(state.tab);
+    }
+    function loadPreloadedDataset() {
+      const payload = $("preloaded-dataset");
+      if (!payload) return;
+      try {
+        const {dataset,filename,sha} = JSON.parse(payload.textContent);
+        if (typeof filename !== "string" || !filename.trim() || typeof sha !== "string" || !/^[a-f0-9]{64}$/.test(sha)) {
+          throw new Error("内置数据的文件名或版本无效。");
+        }
+        openDataset(dataset,filename,sha);
+      } catch (error) {
+        showStatus("无法打开内置数据。 " + error.message,true);
+      }
+    }
+
+    $("choose-json").addEventListener("click",() => $("json-file").click());
+    $("choose-wav").addEventListener("click",() => $("wav-folder").click());
+    $("json-file").addEventListener("change",event => {
+      const [file] = event.target.files;
+      event.target.value = "";
+      if (file) loadFile(file);
+    });
+    $("wav-folder").addEventListener("change",event => loadWavFolder(event.target.files));
+    $("dropzone").addEventListener("dragover",event => {
+      event.preventDefault();
+      $("dropzone").classList.add("drag");
+    });
+    $("dropzone").addEventListener("dragleave",event => {
+      if (!$("dropzone").contains(event.relatedTarget)) $("dropzone").classList.remove("drag");
+    });
+    $("dropzone").addEventListener("drop",event => {
+      event.preventDefault();
+      $("dropzone").classList.remove("drag");
+      if (event.dataTransfer.files.length === 1) loadFile(event.dataTransfer.files[0]);
+      else showStatus("请选择一个数据集 JSON 文件。",true);
+    });
+    window.addEventListener("dragover",event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); });
+    window.addEventListener("drop",event => { if (event.dataTransfer.files.length) event.preventDefault(); });
+    for (const [index,tab] of views.entries()) {
+      const link = $("tab-" + tab);
+      link.addEventListener("click",() => showTab(tab));
+      link.addEventListener("keydown",event => {
+        const targets = {ArrowRight:(index + 1) % views.length,ArrowLeft:(index + views.length - 1) % views.length,
+          Home:0,End:views.length - 1};
+        if (!Object.hasOwn(targets,event.key)) return;
+        event.preventDefault();
+        const next = views[targets[event.key]];
+        showTab(next);
+        $("tab-" + next).focus();
+      });
+    }
+    for (const id of filters) $(id).addEventListener(id === "search" ? "input" : "change",() => {
+      state.detail = null;
+      renderSamples();
+    });
+    $("pick-audit").addEventListener("click",regenerateAudit);
+    $("download-report").addEventListener("click",downloadReport);
+    if (workspaceMode) {
+      $("workspace-home").hidden = false;
+      $("tab-release").hidden = false;
+      $("archive-file").addEventListener("change",resetArchivePreview);
+      $("archive-channel").addEventListener("input",resetArchivePreview);
+      $("archive-replace").addEventListener("change",updateArchiveControls);
+      $("archive-inspect").addEventListener("click",() => archiveAction(false));
+      $("archive-commit").addEventListener("click",() => archiveAction(true));
+      window.addEventListener("beforeunload",event => {
+        if (!pendingAudit && !state.archiveBusy && !$("audit-save-status").textContent.startsWith("正在保存")) return;
+        event.preventDefault();
+        event.returnValue = "";
+      });
+      window.addEventListener("hashchange",restoreLinkedDataset);
+      if (!restoreLinkedDataset()) refreshHistory();
+    } else {
+      loadPreloadedDataset();
+    }
+  </script>
+</body>
+</html>

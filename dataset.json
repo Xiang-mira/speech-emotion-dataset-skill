@@ -1,0 +1,2179 @@
+{
+  "schema_version": 1,
+  "dataset_id": "public-speech-emotion-170",
+  "metadata": {
+    "title": "170 条中文语音情绪评测集 · 公开演示",
+    "objective": "以新编家庭语音样本复现原项目的 170 条配额、七类情绪及同人同文对照。中性为新编示例。所有情绪字段为朗读预设，未标注人工金标。"
+  },
+  "config": {
+    "labels": [
+      "中性",
+      "开心",
+      "悲伤",
+      "愤怒",
+      "害怕",
+      "厌恶",
+      "惊讶"
+    ],
+    "total_quota": 170,
+    "group_quotas": {
+      "普通情绪": 120,
+      "中性示例": 20,
+      "同句对照": 30
+    },
+    "scene_quotas": {
+      "居家门窗": 20,
+      "物件整理": 20,
+      "厨房餐饮": 18,
+      "日程提醒": 18,
+      "设备操作": 14,
+      "学习兴趣": 14,
+      "快递收发": 16,
+      "出行接送": 16,
+      "邻里交流": 18,
+      "回忆记录": 16
+    },
+    "label_quotas": {
+      "普通情绪": {
+        "开心": 20,
+        "悲伤": 20,
+        "愤怒": 20,
+        "害怕": 20,
+        "厌恶": 20,
+        "惊讶": 20
+      },
+      "中性示例": {
+        "中性": 20
+      },
+      "同句对照": {
+        "开心": 5,
+        "悲伤": 5,
+        "愤怒": 5,
+        "害怕": 5,
+        "厌恶": 5,
+        "惊讶": 5
+      }
+    },
+    "new_recording_groups": [
+      "普通情绪",
+      "中性示例",
+      "同句对照"
+    ],
+    "pair_groups": [
+      "同句对照"
+    ],
+    "pair_combinations": [
+      [
+        "开心",
+        "悲伤"
+      ],
+      [
+        "开心",
+        "愤怒"
+      ],
+      [
+        "开心",
+        "害怕"
+      ],
+      [
+        "开心",
+        "厌恶"
+      ],
+      [
+        "开心",
+        "惊讶"
+      ],
+      [
+        "悲伤",
+        "愤怒"
+      ],
+      [
+        "悲伤",
+        "害怕"
+      ],
+      [
+        "悲伤",
+        "厌恶"
+      ],
+      [
+        "悲伤",
+        "惊讶"
+      ],
+      [
+        "愤怒",
+        "害怕"
+      ],
+      [
+        "愤怒",
+        "厌恶"
+      ],
+      [
+        "愤怒",
+        "惊讶"
+      ],
+      [
+        "害怕",
+        "厌恶"
+      ],
+      [
+        "害怕",
+        "惊讶"
+      ],
+      [
+        "厌恶",
+        "惊讶"
+      ]
+    ],
+    "scene_label_quotas": {
+      "居家门窗": {
+        "开心": 4,
+        "悲伤": 3,
+        "愤怒": 3,
+        "害怕": 3,
+        "厌恶": 2,
+        "惊讶": 3,
+        "中性": 2
+      },
+      "物件整理": {
+        "开心": 3,
+        "悲伤": 4,
+        "愤怒": 3,
+        "害怕": 2,
+        "厌恶": 4,
+        "惊讶": 2,
+        "中性": 2
+      },
+      "厨房餐饮": {
+        "开心": 3,
+        "悲伤": 2,
+        "愤怒": 2,
+        "害怕": 2,
+        "厌恶": 4,
+        "惊讶": 3,
+        "中性": 2
+      },
+      "日程提醒": {
+        "开心": 2,
+        "悲伤": 3,
+        "愤怒": 4,
+        "害怕": 2,
+        "厌恶": 2,
+        "惊讶": 3,
+        "中性": 2
+      },
+      "设备操作": {
+        "开心": 2,
+        "悲伤": 2,
+        "愤怒": 2,
+        "害怕": 2,
+        "厌恶": 2,
+        "惊讶": 2,
+        "中性": 2
+      },
+      "学习兴趣": {
+        "开心": 2,
+        "悲伤": 2,
+        "愤怒": 2,
+        "害怕": 2,
+        "厌恶": 2,
+        "惊讶": 2,
+        "中性": 2
+      },
+      "快递收发": {
+        "开心": 2,
+        "悲伤": 2,
+        "愤怒": 2,
+        "害怕": 3,
+        "厌恶": 3,
+        "惊讶": 2,
+        "中性": 2
+      },
+      "出行接送": {
+        "开心": 2,
+        "悲伤": 2,
+        "愤怒": 3,
+        "害怕": 3,
+        "厌恶": 2,
+        "惊讶": 2,
+        "中性": 2
+      },
+      "邻里交流": {
+        "开心": 3,
+        "悲伤": 2,
+        "愤怒": 2,
+        "害怕": 4,
+        "厌恶": 2,
+        "惊讶": 3,
+        "中性": 2
+      },
+      "回忆记录": {
+        "开心": 2,
+        "悲伤": 3,
+        "愤怒": 2,
+        "害怕": 2,
+        "厌恶": 2,
+        "惊讶": 3,
+        "中性": 2
+      }
+    },
+    "scene_pair_combinations": {
+      "物件整理": [
+        [
+          "开心",
+          "悲伤"
+        ],
+        [
+          "悲伤",
+          "厌恶"
+        ],
+        [
+          "愤怒",
+          "厌恶"
+        ]
+      ],
+      "居家门窗": [
+        [
+          "开心",
+          "愤怒"
+        ],
+        [
+          "开心",
+          "惊讶"
+        ],
+        [
+          "悲伤",
+          "害怕"
+        ]
+      ],
+      "邻里交流": [
+        [
+          "开心",
+          "害怕"
+        ],
+        [
+          "害怕",
+          "惊讶"
+        ]
+      ],
+      "厨房餐饮": [
+        [
+          "开心",
+          "厌恶"
+        ],
+        [
+          "厌恶",
+          "惊讶"
+        ]
+      ],
+      "日程提醒": [
+        [
+          "悲伤",
+          "愤怒"
+        ],
+        [
+          "愤怒",
+          "惊讶"
+        ]
+      ],
+      "回忆记录": [
+        [
+          "悲伤",
+          "惊讶"
+        ]
+      ],
+      "出行接送": [
+        [
+          "愤怒",
+          "害怕"
+        ]
+      ],
+      "快递收发": [
+        [
+          "害怕",
+          "厌恶"
+        ]
+      ]
+    },
+    "forbid_label_words": true,
+    "label_aliases": [
+      "高兴",
+      "难过",
+      "生气",
+      "恐惧",
+      "恶心"
+    ],
+    "require_pair_target_labels": true
+  },
+  "samples": [
+    {
+      "sample_id": "E001",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "你看，回家的时候，玄关那盏小灯还替我留着。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E001.wav"
+    },
+    {
+      "sample_id": "E002",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "把床头的小灯留着吧，以前这个时候总有人从门口进来。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E002.wav"
+    },
+    {
+      "sample_id": "E003",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "我说了三次别关走廊灯，怎么一回头又关了？",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E003.wav"
+    },
+    {
+      "sample_id": "E004",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "先别开灯，我刚才像是看见窗边有东西动了一下。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E004.wav"
+    },
+    {
+      "sample_id": "E005",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "门先别关，屋里那个味道散出去再说。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E005.wav"
+    },
+    {
+      "sample_id": "E006",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "这排小灯居然一盏都没坏？我还以为得全换了。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E006.wav"
+    },
+    {
+      "sample_id": "E007",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "终于把阳台腾出来了，明天就能把小桌搬过去。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E007.wav"
+    },
+    {
+      "sample_id": "E008",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "这个房间一下空了，脚步声都听得比以前清楚。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E008.wav"
+    },
+    {
+      "sample_id": "E009",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "出去的时候把门带上，这句话还要我重复几遍？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E009.wav"
+    },
+    {
+      "sample_id": "E010",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "门已经锁上了吗？我听见门把手刚才响了一声。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E010.wav"
+    },
+    {
+      "sample_id": "E011",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "把窗开大一点吧，门后面那团湿布已经馊了。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E011.wav"
+    },
+    {
+      "sample_id": "E012",
+      "scene": "居家门窗",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "等等，外面还没天黑，隔壁的灯怎么齐刷刷都亮了？",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E012.wav"
+    },
+    {
+      "sample_id": "E013",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "快来，这把剪刀总算找着了，就在我手边。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E013.wav"
+    },
+    {
+      "sample_id": "E014",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "这把梳子先别收，以前他每天出门都会用。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E014.wav"
+    },
+    {
+      "sample_id": "E015",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "借用可以，为什么每次东西都不放回原处？",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E015.wav"
+    },
+    {
+      "sample_id": "E016",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "柜子后面好像有声音，你先别伸手进去。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E016.wav"
+    },
+    {
+      "sample_id": "E017",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "我手碰到抽屉底了，感觉黏糊糊的。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E017.wav"
+    },
+    {
+      "sample_id": "E018",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "我找了整整一圈，钥匙竟然就挂在这儿。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E018.wav"
+    },
+    {
+      "sample_id": "E019",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "原来那本书一直在沙发底下，今晚我能接着看了。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E019.wav"
+    },
+    {
+      "sample_id": "E020",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "这本书一直停在这页，他还说下次要讲给我听。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E020.wav"
+    },
+    {
+      "sample_id": "E021",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "你没用过这个抽屉，就别把我的东西全换一排。",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E021.wav"
+    },
+    {
+      "sample_id": "E022",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "箱子不应该自己动吧？你先慢一点把它放下。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E022.wav"
+    },
+    {
+      "sample_id": "E023",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "这把伞先别往架子里放，伞套上还挂着一层泥浆。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E023.wav"
+    },
+    {
+      "sample_id": "E024",
+      "scene": "物件整理",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "原来柜子还有一层夹板，我以前从没翻到这里。",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E024.wav"
+    },
+    {
+      "sample_id": "E025",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "面包烤得正好，你先掰一块尝尝。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E025.wav"
+    },
+    {
+      "sample_id": "E026",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "汤不用留两份了，以后桌上也少摆一个碗。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E026.wav"
+    },
+    {
+      "sample_id": "E027",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "锅里还在煮，谁让你把炉子关了？",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E027.wav"
+    },
+    {
+      "sample_id": "E028",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "锅那边冒的是烟吗？我不敢再靠过去。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E028.wav"
+    },
+    {
+      "sample_id": "E029",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "别把碗往我这边推，那层油已经结在边沿了。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E029.wav"
+    },
+    {
+      "sample_id": "E030",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "这个锅这么小，居然能装下整只南瓜。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E030.wav"
+    },
+    {
+      "sample_id": "E031",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "我第一次把这道菜做成这样，连锅都没粘。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E031.wav"
+    },
+    {
+      "sample_id": "E032",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "我还是照旧多煮了半杯米，煮完才想起来。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E032.wav"
+    },
+    {
+      "sample_id": "E033",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "我明明说了这份留到晚上，你怎么又直接拿走了？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E033.wav"
+    },
+    {
+      "sample_id": "E034",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "你能来厨房一下吗？电源旁边刚刚闪了一下。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E034.wav"
+    },
+    {
+      "sample_id": "E035",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "那盒放了好几天的饭都长毛了，别再掀盖了。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E035.wav"
+    },
+    {
+      "sample_id": "E036",
+      "scene": "厨房餐饮",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "原来烤箱关掉以后，里面的面包还在继续长高。",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E036.wav"
+    },
+    {
+      "sample_id": "E037",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "太好了，周末那场演出还有两张连座。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E037.wav"
+    },
+    {
+      "sample_id": "E038",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "墙上还有那个日期，可我们已经不会一起过去了。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E038.wav"
+    },
+    {
+      "sample_id": "E039",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "时间改了就提前告诉我，别总等到我出门才发消息。",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E039.wav"
+    },
+    {
+      "sample_id": "E040",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "等一下，我好像在楼道里听见了求救声。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E040.wav"
+    },
+    {
+      "sample_id": "E041",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "垃圾还没拿走，就别约人到这屋来坐。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E041.wav"
+    },
+    {
+      "sample_id": "E042",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "什么，活动改到今天下午了？我刚看到通知。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E042.wav"
+    },
+    {
+      "sample_id": "E043",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "原来我们都能早下班，晚点一起去喝杯茶吧。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E043.wav"
+    },
+    {
+      "sample_id": "E044",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "原来连明年的同一天，也没办法把那次约定补回来。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E044.wav"
+    },
+    {
+      "sample_id": "E045",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "刚刚都确认过了，你现在又要把整个安排推倒？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E045.wav"
+    },
+    {
+      "sample_id": "E046",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "提醒声响了两遍，那扇安全门是不是还没关？",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E046.wav"
+    },
+    {
+      "sample_id": "E047",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "清理还是先做吧，这一摊水拖到明天会更难闻。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E047.wav"
+    },
+    {
+      "sample_id": "E048",
+      "scene": "日程提醒",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "钟刚敲了五下，我们不会已经聊了三个小时吧？",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E048.wav"
+    },
+    {
+      "sample_id": "E049",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "你听，刚换上的音箱一下子就有声音了。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E049.wav"
+    },
+    {
+      "sample_id": "E050",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "那段留言我没舍得删，想听的时候还能点开。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E050.wav"
+    },
+    {
+      "sample_id": "E051",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "先别按重启，我说的是关掉提示音。",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E051.wav"
+    },
+    {
+      "sample_id": "E052",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "屏幕怎么一直亮着，刚才明明已经拔掉插头了。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E052.wav"
+    },
+    {
+      "sample_id": "E053",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "耳机上沾着什么，擦干净再递给我。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E053.wav"
+    },
+    {
+      "sample_id": "E054",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "原来那台旧机器还能开，我还以为它早就坏透了。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E054.wav"
+    },
+    {
+      "sample_id": "E055",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "这个小台灯装回去了，按一下就能亮。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E055.wav"
+    },
+    {
+      "sample_id": "E056",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "这个收音机以前每天都响，现在拨到原来的台也没人听了。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E056.wav"
+    },
+    {
+      "sample_id": "E057",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "同一个设置被改了四次，今天先把这事说清楚。",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E057.wav"
+    },
+    {
+      "sample_id": "E058",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "别继续试了，那个插座闻着像要烧起来。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E058.wav"
+    },
+    {
+      "sample_id": "E059",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "那块屏幕上全是黏印，我不想用手再碰一次。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E059.wav"
+    },
+    {
+      "sample_id": "E060",
+      "scene": "设备操作",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "这么小一只音箱，放在门外也能听得这么清楚？",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E060.wav"
+    },
+    {
+      "sample_id": "E061",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "我的拼图只差最后一块，你看，我找到了！",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E061.wav"
+    },
+    {
+      "sample_id": "E062",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "我没把那张没画完的画扔掉，它一直在抽屉里。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E062.wav"
+    },
+    {
+      "sample_id": "E063",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "这张纸上写着别碰，你还往上面放湿杯子。",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E063.wav"
+    },
+    {
+      "sample_id": "E064",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "先站原地别动，脚边那块木板好像松了。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E064.wav"
+    },
+    {
+      "sample_id": "E065",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "画笔洗干净再收，那杯水已经浮了一层东西。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E065.wav"
+    },
+    {
+      "sample_id": "E066",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "这副拼图摆起来有半张桌子大，我还以为只有一小块。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E066.wav"
+    },
+    {
+      "sample_id": "E067",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "那盆一直没动静的花，今天长出两片新叶了。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E067.wav"
+    },
+    {
+      "sample_id": "E068",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "花盆我照常挪到太阳底下，可窗边还是只有这一盆。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E068.wav"
+    },
+    {
+      "sample_id": "E069",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "你把还没粘好的模型拿走之前，连问都没问一句？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E069.wav"
+    },
+    {
+      "sample_id": "E070",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "阳台上的花盆是不是要掉下去了？你先退回来。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E070.wav"
+    },
+    {
+      "sample_id": "E071",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "别把花盆托盘拿到桌面上，里头全是发黏的烂叶。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E071.wav"
+    },
+    {
+      "sample_id": "E072",
+      "scene": "学习兴趣",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "这里什么时候多了一片叶子？早上我看还没有呢。",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E072.wav"
+    },
+    {
+      "sample_id": "E073",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "纸箱终于送到了，猜猜我给家里买了什么。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E073.wav"
+    },
+    {
+      "sample_id": "E074",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "快递是上个月就寄出的，只是现在收件的人已经不在这儿了。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E074.wav"
+    },
+    {
+      "sample_id": "E075",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "订单明明填的是上门，怎么又把箱子丢在外面？",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E075.wav"
+    },
+    {
+      "sample_id": "E076",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "我没订东西，可门外的人一直说要我开门。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E076.wav"
+    },
+    {
+      "sample_id": "E077",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "箱子看着还好，可底部沾的黑泥都快蹭到我鞋上了。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E077.wav"
+    },
+    {
+      "sample_id": "E078",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "同一个小纸箱，打开以后里面居然套了五层。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E078.wav"
+    },
+    {
+      "sample_id": "E079",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "都不用跑一趟了，快递员刚把东西送到了门口。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E079.wav"
+    },
+    {
+      "sample_id": "E080",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "箱子里是他答应带回来的东西，今天才有人替他送到。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E080.wav"
+    },
+    {
+      "sample_id": "E081",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "门口写得清清楚楚，怎么每次都给我送到另一栋？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E081.wav"
+    },
+    {
+      "sample_id": "E082",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "那个纸箱底下在往外渗水，先别碰它。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E082.wav"
+    },
+    {
+      "sample_id": "E083",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "打开前先放外面，那层泡沫一直在掉细渣。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E083.wav"
+    },
+    {
+      "sample_id": "E084",
+      "scene": "快递收发",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "这包裹今天就到了？我刚刚才看到它发出。",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E084.wav"
+    },
+    {
+      "sample_id": "E085",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "这趟车赶上了，到了还能先吃碗面。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E085.wav"
+    },
+    {
+      "sample_id": "E086",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "以后回去我还是坐这班车，就是没有人到站接我了。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E086.wav"
+    },
+    {
+      "sample_id": "E087",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "我在原地等了四十分钟，你早知道车不来了。",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E087.wav"
+    },
+    {
+      "sample_id": "E088",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "这条路一盏灯都没有，我们换条亮的走吧。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E088.wav"
+    },
+    {
+      "sample_id": "E089",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "这座椅扶手上全是洒干了的饮料，换个位子吧。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E089.wav"
+    },
+    {
+      "sample_id": "E090",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "等等，眼前这辆车的号码跟我昨天坐的是同一个。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E090.wav"
+    },
+    {
+      "sample_id": "E091",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "我选到靠窗的位置了，一路都能看外面。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E091.wav"
+    },
+    {
+      "sample_id": "E092",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "那处站台改了名字，照片上却还是以前的样子。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E092.wav"
+    },
+    {
+      "sample_id": "E093",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "行李就在我脚边，你说关门就把我的包夹住了？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E093.wav"
+    },
+    {
+      "sample_id": "E094",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "车门怎么又关上了，我的手刚刚差点伸过去。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E094.wav"
+    },
+    {
+      "sample_id": "E095",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "进来就闻见一股旧抹布的味道，咱们到门边等。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E095.wav"
+    },
+    {
+      "sample_id": "E096",
+      "scene": "出行接送",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "原来这条小路直接通到公园，我绕大路走了好几年。",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E096.wav"
+    },
+    {
+      "sample_id": "E097",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "和楼下约好了，明天就能一起去看那场球。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E097.wav"
+    },
+    {
+      "sample_id": "E098",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "去楼下时我总往那个长椅看一眼，哪怕它已经空了好久。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E098.wav"
+    },
+    {
+      "sample_id": "E099",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "晚上都过十点了，楼道里的音响还开这么响。",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E099.wav"
+    },
+    {
+      "sample_id": "E100",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "敲门声又响了，可我已经看过门口没人。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E100.wav"
+    },
+    {
+      "sample_id": "E101",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "楼梯上有一股混着烟灰和湿纸的味道，还是走外面吧。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E101.wav"
+    },
+    {
+      "sample_id": "E102",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "那张老长椅搬到路对面了？我刚才还从原地走过去。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E102.wav"
+    },
+    {
+      "sample_id": "E103",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "我刚试了一下，对面能听清，咱们以后可以经常打电话了。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E103.wav"
+    },
+    {
+      "sample_id": "E104",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "那通电话我错过了，后来就再也没等到他打回来。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E104.wav"
+    },
+    {
+      "sample_id": "E105",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "门口那堆杂物今天就得搬开，说过多少回了？",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E105.wav"
+    },
+    {
+      "sample_id": "E106",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "你先跟我说话，我不想一个人待在这条楼道里。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E106.wav"
+    },
+    {
+      "sample_id": "E107",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "长椅那边留了一堆发黏的饮料杯，先别坐。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E107.wav"
+    },
+    {
+      "sample_id": "E108",
+      "scene": "邻里交流",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "楼下那棵树这么快就开满了，我昨天看还只有花苞。",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E108.wav"
+    },
+    {
+      "sample_id": "E109",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "你先看这张，我把前几天拍糊的那一幕重新拍到了。",
+      "intended_label": "开心",
+      "cue": "起句轻快，稍带笑意，把好消息自然说给旁边的人听。",
+      "pair_id": "",
+      "audio": "audio/E109.wav"
+    },
+    {
+      "sample_id": "E110",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "照片里桌旁的位置一直空着，我现在才敢把照片摆出来。",
+      "intended_label": "悲伤",
+      "cue": "略慢，音量轻，在想起细节时自然停一拍，句尾放低。",
+      "pair_id": "",
+      "audio": "audio/E110.wav"
+    },
+    {
+      "sample_id": "E111",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "照片发出前先问我一声，这一点很难做到吗？",
+      "intended_label": "愤怒",
+      "cue": "声音稳而紧，重点落在原因或要求上，收尾干脆。",
+      "pair_id": "",
+      "audio": "audio/E111.wav"
+    },
+    {
+      "sample_id": "E112",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "刚才这张照片里反光的是谁？屋里明明只有我们。",
+      "intended_label": "害怕",
+      "cue": "音量低些，像在留意身边动静，停一拍后继续说完。",
+      "pair_id": "",
+      "audio": "audio/E112.wav"
+    },
+    {
+      "sample_id": "E113",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "你前面拍到的水沟里像结了一整层油，往旁边一点。",
+      "intended_label": "厌恶",
+      "cue": "像想退开半步，语速适中，提到不适处时声音微微收紧。",
+      "pair_id": "",
+      "audio": "audio/E113.wav"
+    },
+    {
+      "sample_id": "E114",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "你看玻璃反出来的影子，原来对面也有一面镜子。",
+      "intended_label": "惊讶",
+      "cue": "像刚发现一件没料到的事，发现处的音调自然抬高。",
+      "pair_id": "",
+      "audio": "audio/E114.wav"
+    },
+    {
+      "sample_id": "E115",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "冰箱里还留了半块蛋糕，正好分成两份。",
+      "intended_label": "开心",
+      "cue": "像刚看到事情成了，声音亮一点，句尾松下来。",
+      "pair_id": "",
+      "audio": "audio/E115.wav"
+    },
+    {
+      "sample_id": "E116",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "最后那段没写完的话，等了很久也没有人再接下去。",
+      "intended_label": "悲伤",
+      "cue": "像对熟人说起失去的东西，放轻声音，留出自然的停顿。",
+      "pair_id": "",
+      "audio": "audio/E116.wav"
+    },
+    {
+      "sample_id": "E117",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-B",
+      "text": "这个问题昨天就提过，今天别又装作头一次听说。",
+      "intended_label": "愤怒",
+      "cue": "像已经提醒过几次，前半句稍压，后半句说清要求。",
+      "pair_id": "",
+      "audio": "audio/E117.wav"
+    },
+    {
+      "sample_id": "E118",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-C",
+      "text": "先不要把声音关掉，我想听清那边在喊什么。",
+      "intended_label": "害怕",
+      "cue": "起句略轻，关键处短暂停一下，像在确认下一步能不能动。",
+      "pair_id": "",
+      "audio": "audio/E118.wav"
+    },
+    {
+      "sample_id": "E119",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-D",
+      "text": "那口井边的水都发绿了，你还让我凑过去看。",
+      "intended_label": "厌恶",
+      "cue": "短促地开口，把要求说清，像在与让人不舒服的东西保持距离。",
+      "pair_id": "",
+      "audio": "audio/E119.wav"
+    },
+    {
+      "sample_id": "E120",
+      "scene": "回忆记录",
+      "group": "普通情绪",
+      "speaker_id": "SPK-A",
+      "text": "这里明明只有半杯水，照片拍出来怎么看着像满的？",
+      "intended_label": "惊讶",
+      "cue": "开头顿一下，随后把刚看见的细节清楚说出来。",
+      "pair_id": "",
+      "audio": "audio/E120.wav"
+    },
+    {
+      "sample_id": "N001",
+      "scene": "居家门窗",
+      "group": "中性示例",
+      "speaker_id": "SPK-C",
+      "text": "鞋柜上面还有一个空格，可以把拖鞋放进去。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N001.wav"
+    },
+    {
+      "sample_id": "N002",
+      "scene": "居家门窗",
+      "group": "中性示例",
+      "speaker_id": "SPK-D",
+      "text": "天亮以后，窗边的小灯会自动关上。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N002.wav"
+    },
+    {
+      "sample_id": "N003",
+      "scene": "物件整理",
+      "group": "中性示例",
+      "speaker_id": "SPK-A",
+      "text": "遥控器放在茶几第二层，靠着纸巾盒。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N003.wav"
+    },
+    {
+      "sample_id": "N004",
+      "scene": "物件整理",
+      "group": "中性示例",
+      "speaker_id": "SPK-B",
+      "text": "抽屉左边放剪刀，右边用来收胶带。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N004.wav"
+    },
+    {
+      "sample_id": "N005",
+      "scene": "厨房餐饮",
+      "group": "中性示例",
+      "speaker_id": "SPK-C",
+      "text": "砂锅洗过了，锅盖放在旁边晾着。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N005.wav"
+    },
+    {
+      "sample_id": "N006",
+      "scene": "厨房餐饮",
+      "group": "中性示例",
+      "speaker_id": "SPK-D",
+      "text": "豆浆在冰箱上层，早餐时再拿出来热。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N006.wav"
+    },
+    {
+      "sample_id": "N007",
+      "scene": "日程提醒",
+      "group": "中性示例",
+      "speaker_id": "SPK-A",
+      "text": "提醒设在明早七点，响一次就行。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N007.wav"
+    },
+    {
+      "sample_id": "N008",
+      "scene": "日程提醒",
+      "group": "中性示例",
+      "speaker_id": "SPK-B",
+      "text": "周四下午有一小时空档，先记在日历上。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N008.wav"
+    },
+    {
+      "sample_id": "N009",
+      "scene": "设备操作",
+      "group": "中性示例",
+      "speaker_id": "SPK-C",
+      "text": "音箱已经连上平板，可以在平板上切换歌曲。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N009.wav"
+    },
+    {
+      "sample_id": "N010",
+      "scene": "设备操作",
+      "group": "中性示例",
+      "speaker_id": "SPK-D",
+      "text": "电视关了，电源插头还连在墙上。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N010.wav"
+    },
+    {
+      "sample_id": "N011",
+      "scene": "学习兴趣",
+      "group": "中性示例",
+      "speaker_id": "SPK-A",
+      "text": "这盆植物浇过水了，今天挪回窗边。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N011.wav"
+    },
+    {
+      "sample_id": "N012",
+      "scene": "学习兴趣",
+      "group": "中性示例",
+      "speaker_id": "SPK-B",
+      "text": "胶水放在工具盒里，盖子已经拧紧了。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N012.wav"
+    },
+    {
+      "sample_id": "N013",
+      "scene": "快递收发",
+      "group": "中性示例",
+      "speaker_id": "SPK-C",
+      "text": "大的纸箱到门口了，小的还在运送。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N013.wav"
+    },
+    {
+      "sample_id": "N014",
+      "scene": "快递收发",
+      "group": "中性示例",
+      "speaker_id": "SPK-D",
+      "text": "取件码写在便签上，出门时记得带上。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N014.wav"
+    },
+    {
+      "sample_id": "N015",
+      "scene": "出行接送",
+      "group": "中性示例",
+      "speaker_id": "SPK-A",
+      "text": "到路口右转以后，再走一段就是车站。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N015.wav"
+    },
+    {
+      "sample_id": "N016",
+      "scene": "出行接送",
+      "group": "中性示例",
+      "speaker_id": "SPK-B",
+      "text": "我们先坐两站，到公园门口下车。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N016.wav"
+    },
+    {
+      "sample_id": "N017",
+      "scene": "邻里交流",
+      "group": "中性示例",
+      "speaker_id": "SPK-C",
+      "text": "楼道的扫帚在左边，靠近电梯的位置。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N017.wav"
+    },
+    {
+      "sample_id": "N018",
+      "scene": "邻里交流",
+      "group": "中性示例",
+      "speaker_id": "SPK-D",
+      "text": "小区门口现在开的是东门，车从那里进。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N018.wav"
+    },
+    {
+      "sample_id": "N019",
+      "scene": "回忆记录",
+      "group": "中性示例",
+      "speaker_id": "SPK-A",
+      "text": "这张照片横着放，左边的空白要留出来。",
+      "intended_label": "中性",
+      "cue": "平常音量和速度，直接告诉身边的人这件事。",
+      "pair_id": "",
+      "audio": "audio/N019.wav"
+    },
+    {
+      "sample_id": "N020",
+      "scene": "回忆记录",
+      "group": "中性示例",
+      "speaker_id": "SPK-B",
+      "text": "纸上只写了三行，从上往下读就可以。",
+      "intended_label": "中性",
+      "cue": "一句话交代清楚即可，停顿自然，结尾平稳。",
+      "pair_id": "",
+      "audio": "audio/N020.wav"
+    },
+    {
+      "sample_id": "P01A",
+      "scene": "物件整理",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "这封信，原来还在这儿。",
+      "intended_label": "开心",
+      "cue": "偶然找回一直想看的手写信。",
+      "pair_id": "P01",
+      "audio": "audio/P01A.wav"
+    },
+    {
+      "sample_id": "P01B",
+      "scene": "物件整理",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "这封信，原来还在这儿。",
+      "intended_label": "悲伤",
+      "cue": "翻到故人的旧信，想起很久没见的人。",
+      "pair_id": "P01",
+      "audio": "audio/P01B.wav"
+    },
+    {
+      "sample_id": "P02A",
+      "scene": "居家门窗",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "你总算到家了。",
+      "intended_label": "开心",
+      "cue": "期待一起过节，见人进门时迎上去。",
+      "pair_id": "P02",
+      "audio": "audio/P02A.wav"
+    },
+    {
+      "sample_id": "P02B",
+      "scene": "居家门窗",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "你总算到家了。",
+      "intended_label": "愤怒",
+      "cue": "等了很久且对方一直没回消息。",
+      "pair_id": "P02",
+      "audio": "audio/P02B.wav"
+    },
+    {
+      "sample_id": "P03A",
+      "scene": "邻里交流",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "还好，你就在我旁边。",
+      "intended_label": "开心",
+      "cue": "在人群中和同伴重逢，松口气后轻快说完。",
+      "pair_id": "P03",
+      "audio": "audio/P03A.wav"
+    },
+    {
+      "sample_id": "P03B",
+      "scene": "邻里交流",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "还好，你就在我旁边。",
+      "intended_label": "害怕",
+      "cue": "楼道突然停电，低声确认同伴没有走远。",
+      "pair_id": "P03",
+      "audio": "audio/P03B.wav"
+    },
+    {
+      "sample_id": "P04A",
+      "scene": "厨房餐饮",
+      "group": "同句对照",
+      "speaker_id": "SPK-D",
+      "text": "这个味道，我隔着门都闻到了。",
+      "intended_label": "开心",
+      "cue": "闻到期待已久的面包香，迫不及待。",
+      "pair_id": "P04",
+      "audio": "audio/P04A.wav"
+    },
+    {
+      "sample_id": "P04B",
+      "scene": "厨房餐饮",
+      "group": "同句对照",
+      "speaker_id": "SPK-D",
+      "text": "这个味道，我隔着门都闻到了。",
+      "intended_label": "厌恶",
+      "cue": "闻到忘记丢掉的旧食物，微微避开。",
+      "pair_id": "P04",
+      "audio": "audio/P04B.wav"
+    },
+    {
+      "sample_id": "P05A",
+      "scene": "居家门窗",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "门口那盏灯又亮了。",
+      "intended_label": "开心",
+      "cue": "刚修好的灯恢复了，招呼身边的人来看。",
+      "pair_id": "P05",
+      "audio": "audio/P05A.wav"
+    },
+    {
+      "sample_id": "P05B",
+      "scene": "居家门窗",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "门口那盏灯又亮了。",
+      "intended_label": "惊讶",
+      "cue": "明明刚关掉，却看见它自己亮了。",
+      "pair_id": "P05",
+      "audio": "audio/P05B.wav"
+    },
+    {
+      "sample_id": "P06A",
+      "scene": "日程提醒",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "我们早就说过，今天要一起去。",
+      "intended_label": "悲伤",
+      "cue": "计划没能成行，复述那句约定时声音慢下来。",
+      "pair_id": "P06",
+      "audio": "audio/P06A.wav"
+    },
+    {
+      "sample_id": "P06B",
+      "scene": "日程提醒",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "我们早就说过，今天要一起去。",
+      "intended_label": "愤怒",
+      "cue": "对方临时取消又没有说明，前半句读重。",
+      "pair_id": "P06",
+      "audio": "audio/P06B.wav"
+    },
+    {
+      "sample_id": "P07A",
+      "scene": "居家门窗",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "房间里好安静，连钟都听得见。",
+      "intended_label": "悲伤",
+      "cue": "想起以前同桌吃饭的声音，后半句渐轻。",
+      "pair_id": "P07",
+      "audio": "audio/P07A.wav"
+    },
+    {
+      "sample_id": "P07B",
+      "scene": "居家门窗",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "房间里好安静，连钟都听得见。",
+      "intended_label": "害怕",
+      "cue": "独自在陌生房间，压着嗓子确认周围动静。",
+      "pair_id": "P07",
+      "audio": "audio/P07B.wav"
+    },
+    {
+      "sample_id": "P08A",
+      "scene": "物件整理",
+      "group": "同句对照",
+      "speaker_id": "SPK-D",
+      "text": "这件外套还在，我们先收起来吧。",
+      "intended_label": "悲伤",
+      "cue": "家人离开后看到旧外套，稍停一拍再说。",
+      "pair_id": "P08",
+      "audio": "audio/P08A.wav"
+    },
+    {
+      "sample_id": "P08B",
+      "scene": "物件整理",
+      "group": "同句对照",
+      "speaker_id": "SPK-D",
+      "text": "这件外套还在，我们先收起来吧。",
+      "intended_label": "厌恶",
+      "cue": "外套沾了异味，压着气息把这句话说完。",
+      "pair_id": "P08",
+      "audio": "audio/P08B.wav"
+    },
+    {
+      "sample_id": "P09A",
+      "scene": "回忆记录",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "盒子底下还有一张照片。",
+      "intended_label": "悲伤",
+      "cue": "认出照片里少了联系的人，声音低下来。",
+      "pair_id": "P09",
+      "audio": "audio/P09A.wav"
+    },
+    {
+      "sample_id": "P09B",
+      "scene": "回忆记录",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "盒子底下还有一张照片。",
+      "intended_label": "惊讶",
+      "cue": "原以为盒子里只剩纸，发现照片时扬一下音。",
+      "pair_id": "P09",
+      "audio": "audio/P09B.wav"
+    },
+    {
+      "sample_id": "P10A",
+      "scene": "出行接送",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "别再往那边走了。",
+      "intended_label": "愤怒",
+      "cue": "提醒过好几次仍被无视，前半句稳且重。",
+      "pair_id": "P10",
+      "audio": "audio/P10A.wav"
+    },
+    {
+      "sample_id": "P10B",
+      "scene": "出行接送",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "别再往那边走了。",
+      "intended_label": "害怕",
+      "cue": "看到前方地面要塌，压着声音赶紧拦住。",
+      "pair_id": "P10",
+      "audio": "audio/P10B.wav"
+    },
+    {
+      "sample_id": "P11A",
+      "scene": "物件整理",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "又把这个放桌上了。",
+      "intended_label": "愤怒",
+      "cue": "桌面刚清理完就被占用，咬住开头。",
+      "pair_id": "P11",
+      "audio": "audio/P11A.wav"
+    },
+    {
+      "sample_id": "P11B",
+      "scene": "物件整理",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "又把这个放桌上了。",
+      "intended_label": "厌恶",
+      "cue": "桌面出现沾了残渣的旧盒子，略带嫌弃。",
+      "pair_id": "P11",
+      "audio": "audio/P11B.wav"
+    },
+    {
+      "sample_id": "P12A",
+      "scene": "日程提醒",
+      "group": "同句对照",
+      "speaker_id": "SPK-D",
+      "text": "怎么又改成这个时间了？",
+      "intended_label": "愤怒",
+      "cue": "多次临时变更影响计划，问句读得干脆。",
+      "pair_id": "P12",
+      "audio": "audio/P12A.wav"
+    },
+    {
+      "sample_id": "P12B",
+      "scene": "日程提醒",
+      "group": "同句对照",
+      "speaker_id": "SPK-D",
+      "text": "怎么又改成这个时间了？",
+      "intended_label": "惊讶",
+      "cue": "刚看完旧时间就收到新通知，中段略扬。",
+      "pair_id": "P12",
+      "audio": "audio/P12B.wav"
+    },
+    {
+      "sample_id": "P13A",
+      "scene": "快递收发",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "里面那个东西，还在动。",
+      "intended_label": "害怕",
+      "cue": "箱子似乎从里边碰到盖子，小声说完。",
+      "pair_id": "P13",
+      "audio": "audio/P13A.wav"
+    },
+    {
+      "sample_id": "P13B",
+      "scene": "快递收发",
+      "group": "同句对照",
+      "speaker_id": "SPK-A",
+      "text": "里面那个东西，还在动。",
+      "intended_label": "厌恶",
+      "cue": "盒里有沾着污物的小虫，顿一下再说后半句。",
+      "pair_id": "P13",
+      "audio": "audio/P13B.wav"
+    },
+    {
+      "sample_id": "P14A",
+      "scene": "邻里交流",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "你听见了吗？门外刚才有声音。",
+      "intended_label": "害怕",
+      "cue": "深夜门外有异响，压低声音并听一下。",
+      "pair_id": "P14",
+      "audio": "audio/P14A.wav"
+    },
+    {
+      "sample_id": "P14B",
+      "scene": "邻里交流",
+      "group": "同句对照",
+      "speaker_id": "SPK-B",
+      "text": "你听见了吗？门外刚才有声音。",
+      "intended_label": "惊讶",
+      "cue": "以为附近没人，冷不丁听见门外一响。",
+      "pair_id": "P14",
+      "audio": "audio/P14B.wav"
+    },
+    {
+      "sample_id": "P15A",
+      "scene": "厨房餐饮",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "等等，这个怎么闻起来是酸的？",
+      "intended_label": "厌恶",
+      "cue": "食物放久了，闻到明显异味后往后退。",
+      "pair_id": "P15",
+      "audio": "audio/P15A.wav"
+    },
+    {
+      "sample_id": "P15B",
+      "scene": "厨房餐饮",
+      "group": "同句对照",
+      "speaker_id": "SPK-C",
+      "text": "等等，这个怎么闻起来是酸的？",
+      "intended_label": "惊讶",
+      "cue": "以为拿到的是甜点，打开闻到酸味时停一下。",
+      "pair_id": "P15",
+      "audio": "audio/P15B.wav"
+    }
+  ]
+}
