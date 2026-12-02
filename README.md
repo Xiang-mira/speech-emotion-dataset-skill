@@ -12,7 +12,7 @@
 
 | 示例 | 可以体验什么 |
 | --- | --- |
-| [打开检测器示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/inspect/) | 打开即载入 170 条。查看七类分布、文本重复检查和 15 组配对。 |
+| [打开检测器示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/inspect/) | 在「合理性概览」查看 170 条样本的场景、情绪和对照设计，在「对话材料」浏览全部台词和演绎提示。 |
 | [打开双人听审示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/review/) | 在线播放音频、提交情绪和音质判断、切换两位听审角色。可用「模拟填写本轮剩余样本并提交」快速体验分歧复核。 |
 
 听审练习只保存在当前浏览器，导出的标签用于演示。 [下载公开样例 JSON](https://xiang-mira.github.io/speech-emotion-dataset-skill/dataset.json)
@@ -23,7 +23,7 @@
 
 | 平台 | 入口 | 用途 |
 | --- | --- | --- |
-| **评测集检测器** | [打开检测器](https://192.168.11.182:8843/) | 导入 `dataset.json` 做录前质检，放行后导出录制清单。 |
+| **评测集检测器** | [打开检测器](https://192.168.11.182:8843/) | 导入 `dataset.json` 检查场景、情绪分布、台词和对照设计。录制清单在「录制工作台」放行。 |
 | **ASR 录制平台** | [打开录制平台](https://192.168.11.182/#plans) | 导入录制清单，组织新录并下载 WAV ZIP。 |
 | **双人听审平台** | [打开听审平台](https://192.168.11.182:8843/review/) | 两人凭各自的批次邀请独立听审，复核分歧后定稿。 |
 

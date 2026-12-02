@@ -115,11 +115,14 @@ class ManagedWorkflowTest(unittest.TestCase):
         page = self.admin_request("/?key=" + self.workspace.admin_token)
         self.assertIn(b'data-workspace="1"', page)
         api = "/api/workspace"
-        draft = self.admin_request(api + "/datasets", self.dataset_bytes)
+        candidate = json.loads(self.dataset_bytes)
+        candidate["config"]["total_quota"] = 5
+        draft = self.admin_request(api + "/datasets", json.dumps(candidate, ensure_ascii=False).encode())
         prefix = api + "/datasets/" + draft["sha"]
         self.assertEqual(self.admin_request(api + "/history")["history"][0]["sha"], draft["sha"])
         self.assertFalse(self.admin_request(prefix + "/preview", {"roster": self.roster})["ready"])
         self.admin_request(prefix + "/release", {"roster": self.roster}, status=400)
+        draft = self.admin_request(prefix + "/profile", {"profile_id": "custom", "targets": {"total_quota": 6}})
         audit = draft["audit"]
         notes = {unit: {"text": "pass", "cue": "pass", "contrast": "pass", "note": ""}
                  for unit in audit["unit_ids"]}
@@ -182,6 +185,7 @@ class ManagedWorkflowTest(unittest.TestCase):
                 with wave.open(io.BytesIO(delivery.read(row["audio"])), "rb") as wav:
                     self.assertEqual(wav.getnchannels(), 2)
             final = json.loads(delivery.read("dataset.final.json"))
+            self.assertEqual(final["config"]["total_quota"], 6)
             self.assertEqual(sum(item["initial_disagreement"] for item in final["annotations"]), 1)
         audit = self.admin_request(files["audit.csv"]).decode("utf-8-sig")
         self.assertGreater(len(list(csv.DictReader(io.StringIO(audit)))), 6)

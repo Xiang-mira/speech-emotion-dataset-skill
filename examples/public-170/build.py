@@ -83,7 +83,8 @@ def main():
     if site.exists() and any(site.iterdir()):
         parser.error("The publication directory must be empty")
     source = HERE / "dataset.json"
-    report, raw = pipeline.prepare_inspection(HERE, source, site / "inspect" / "index.html")
+    profile = pipeline.inspection_rules.confirm_profile(pipeline.read_dataset(source), {"profile_id": "ser170-demo"})
+    report, raw = pipeline.prepare_inspection(HERE, source, site / "inspect" / "index.html", profile=profile)
     if not report["ok"] or (report["records"], report["unique_texts"], report["pairs"]) != (170, 155, 15):
         raise ValueError(f"Public sample did not pass the 170-item quota: {report['errors']}")
     document = pipeline.read_dataset(source, raw)

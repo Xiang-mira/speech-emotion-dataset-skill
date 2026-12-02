@@ -407,6 +407,8 @@ class AdminHandler(ServiceHandler):
             data = self.json_body()
             if action == "audit":
                 return self.json(store.save_audit(sha, data))
+            if action == "profile":
+                return self.json(store.confirm_profile(sha, data))
             if action == "preview":
                 return self.json(store.preview(sha, data.get("roster", {})))
             if action == "release":

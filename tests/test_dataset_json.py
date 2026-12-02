@@ -103,6 +103,9 @@ class DatasetJsonTest(unittest.TestCase):
         payload = pipeline.read_inspector_payload(viewer)
         self.assertEqual(payload["dataset"], self.document)
         self.assertEqual(payload["sha"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(payload["report"]["dataset_sha256"], payload["sha"])
+        self.assertEqual(payload["report"]["target_status"], "unconfirmed")
+        self.assertEqual(payload["report"]["rule_version"], report["rule_version"])
         self.assertNotIn("<script>sentinel()", viewer.read_text(encoding="utf-8"))
 
     def test_existing_pair_needs_source_ids_without_reading_presets(self):
@@ -126,7 +129,14 @@ class DatasetJsonTest(unittest.TestCase):
         self.assertEqual([issue["code"] for issue in report["errors"]], ["source_unconfirmed"])
 
     def test_review_finalize_and_export_from_embedded_annotations(self):
+        self.document["samples"][0].update(text="桌上还留着一袋开心果。", cue="把它当作「不必急」的日常提醒。")
+        self.document["config"].update(forbid_label_words=True, check_cue_quotes=True)
+        self.save_dataset()
+        status, report = self.command("check")
+        self.assertEqual(status, 0, report["errors"])
+        self.assertTrue({"label_boundary_review", "cue_word_missing"} <= {item["code"] for item in report["warnings"]})
         self.write_wavs()
+        self.assertEqual(self.command("audio")[0], 0)
         store = ReviewStore(self.project)
         votes = [{"sample_id": row["sample_id"], "label": row["intended_label"],
                   "quality": "pass", "note": ""} for row in self.document["samples"]]

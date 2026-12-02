@@ -28,25 +28,29 @@
     button, select { cursor: pointer; }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #438e68; outline-offset: 3px; }
     h1, h2, h3, p { margin-top: 0; }
-    h1 { margin-bottom: 9px; font-size: clamp(29px, 5vw, 49px); font-weight: 800; line-height: 1.18; letter-spacing: -.035em; }
+    h1 { margin: 0; font-size: clamp(21px, 3vw, 29px); font-weight: 760; line-height: 1.25; }
     h2 { margin-bottom: 12px; font-size: 23px; line-height: 1.3; }
     h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.4; }
     p { margin-bottom: 12px; overflow-wrap: anywhere; }
-    .wrap { width: min(1160px, calc(100% - 44px)); margin: auto; }
+    .wrap { width: min(1440px, calc(100% - 44px)); margin: auto; }
     .masthead { background: var(--green-dark); color: #f4fff5; }
-    .hero { padding: 40px 0 36px; }
-    .hero p { margin: 0; max-width: 670px; color: #d2e9d7; }
-    .hero .product { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: #d7f2da; font-size: 13px; font-weight: 650; }
+    .hero { padding: 14px 0; display: flex; align-items: center; gap: 12px; }
+    .workspace-switch { margin-left: auto; color: #ecfaef; text-underline-offset: 4px; white-space: nowrap; }
+    .workspace-switch:focus-visible { outline: 3px solid #c0e9c5; outline-offset: 4px; }
     .wave { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 35px; height: 31px; border: 1px solid #8cb49d; border-radius: 8px; }
     .wave i { width: 3px; height: 11px; border-radius: 3px; background: #c0e9c5; }
     .wave i:nth-child(2), .wave i:nth-child(4) { height: 16px; }
     .wave i:nth-child(3) { height: 21px; }
-    main { padding: 26px 0 46px; }
+    main { padding: 18px 0 46px; }
     .drop { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 22px 24px; border: 1.5px dashed #78a58a; border-radius: 13px; background: #fbfef9; }
     .drop.drag { background: #d9f0df; outline: 3px solid #78a58a; outline-offset: 3px; }
     .drop h2 { margin-bottom: 2px; font-size: 18px; }
     .muted { color: var(--muted); }
     .drop p { margin-bottom: 0; }
+    .dataset-loaded .drop { padding: 10px 14px; gap: 10px; border-style: solid; }
+    .dataset-loaded .drop > div:first-child { min-width: 0; }
+    .dataset-loaded .drop h2 { font-size: 15px; overflow-wrap: anywhere; }
+    .dataset-loaded #status:not(.error) { display: none; }
     .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
     .btn { padding: 8px 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); font-weight: 650; }
     .btn:hover { background: var(--pale); }
@@ -60,6 +64,8 @@
     .dataset { margin: 25px 0 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
     .dataset h2 { margin-bottom: 5px; overflow-wrap: anywhere; }
     .dataset p { margin-bottom: 0; }
+    .dataset-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+    .dataset-meta progress { accent-color: var(--green); width: 62px; height: 9px; }
     .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--pale); color: var(--green-dark); font-weight: 650; font-size: 13px; }
     .badge.error { background: var(--error-bg); color: var(--error); }
     .badge.warn { background: var(--warn-bg); color: var(--warn); }
@@ -68,9 +74,28 @@
     .tab[aria-selected="true"] { color: var(--green-dark); border-bottom-color: var(--green); }
     .tab:hover { background: var(--pale); }
     .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .core-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 10px; }
     .metric, .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 17px; min-width: 0; }
     .metric strong { display: block; font: 770 30px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--green); }
     .metric span { color: var(--muted); }
+    .metric-note { display: block; margin-top: 4px; }
+    .overview-title { margin-bottom: 12px; }
+    .overview-title h2 { margin-bottom: 4px; }
+    .signals { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px 0; padding: 10px 0; margin: 0 0 13px; }
+    .signals > span { flex: 1 1 140px; padding: 0 12px; border-right: 1px solid var(--line); }
+    .signals > span:last-child { border-right: 0; }
+    .signals b { display: block; color: var(--green-dark); font-size: 16px; }
+    .health { margin-top: 15px; }
+    .health details + details { border-top: 1px solid var(--line); }
+    .health summary { cursor: pointer; padding: 9px 3px; }
+    .health details[open] > div { margin: 0 3px 6px 14px; }
+    .health summary strong { margin-right: 8px; }
+    .status-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; }
+    .status-bar p { margin: 0; }
+    .status-bar button { margin-left: auto; }
+    .profile-controls { margin-top: 12px; }
+    .profile-controls summary { cursor: pointer; }
+    .profile-controls .toolbar { margin: 8px 0 0; }
     .section-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 13px; }
     .section-grid .wide { grid-column: 1 / -1; }
     .scroll { overflow: auto; }
@@ -86,10 +111,29 @@
     .field input, .field select, .field textarea { width: 100%; min-width: 0; border: 1px solid #afc7b6; border-radius: 7px; background: #fff; padding: 7px 8px; font-size: 14px; color: var(--ink); }
     .field input[type="number"] { width: 125px; }
     .field textarea { resize: vertical; }
-    .sample-table td:nth-child(4) { min-width: 160px; }
-    .sample-table td:first-child { min-width: 100px; }
-    .detail { margin-top: 14px; }
+    .sample-layout { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 2.3fr); gap: 14px; align-items: start; }
+    .sample-nav { padding: 0; overflow: hidden; }
+    .sample-nav h3 { padding: 11px 13px 9px; margin: 0; border-bottom: 1px solid var(--line); }
+    .sample-index { list-style: none; padding: 0; margin: 0; max-height: 570px; overflow: auto; }
+    .sample-index li + li { border-top: 1px solid var(--line); }
+    .sample-index button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 3px 6px; text-align: left; width: 100%; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 8px 10px; background: var(--card); }
+    .sample-index button:hover, .sample-index button[aria-current="true"] { background: var(--pale); }
+    .sample-index button[aria-current="true"] { border-left-color: var(--green); }
+    .sample-index button > small { grid-column: 1 / -1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sample-index button > strong, .sample-index button > .badge { overflow-wrap: anywhere; }
+    .pager { border-top: 1px solid var(--line); padding: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; }
+    .pager .btn { padding: 4px 8px; }
+    .detail { min-width: 0; }
     .detail > p { margin-bottom: 8px; }
+    .material-list { display: grid; gap: 13px; }
+    .material-unit { border-radius: 8px; }
+    .material-unit > h4 { margin: 4px 0 6px; font-size: 14px; color: var(--muted); }
+    .material-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 9px; }
+    .material-heading h4 { margin: 0; }
+    .material-cue { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--pale); }
+    .material-cue p { margin: 3px 0 0; }
+    .material-findings { margin-top: 7px; font-size: 13px; }
+    .material-findings summary { cursor: pointer; color: var(--warn); }
     .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 11px; }
     .side { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: #f8fbf7; padding: 12px 13px; }
     .side blockquote { margin: 11px 0; padding-left: 10px; border-left: 3px solid #8aba98; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -123,10 +167,14 @@
     code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
     @media (max-width: 720px) {
       .wrap { width: calc(100% - 26px); }
-      .hero { padding: 28px 0 25px; }
+      .hero { padding: 11px 0; }
       .drop, .dataset { flex-direction: column; align-items: flex-start; }
       .drop { padding: 16px; gap: 12px; }
       .section-grid { grid-template-columns: minmax(0, 1fr); }
+      .core-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sample-layout { grid-template-columns: minmax(0, 1fr); }
+      .sample-index { max-height: 300px; }
+      .dataset-meta { justify-content: flex-start; }
       .tab { padding: 9px 8px; }
       th, td { padding: 7px; }
     }
@@ -138,65 +186,64 @@
 <body>
   <header class="masthead">
     <div class="wrap hero">
-      <div class="product"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> 数据集质检</div>
-      <h1>语音情绪评测集检测器</h1>
-      <p>查看场景和情绪覆盖，定位配额与配对问题，再逐条核对文本、表演提示和录音。</p>
+      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <h1 id="app-title">语音情绪评测集检测器</h1>
+      <a id="workspace-switch" class="workspace-switch" hidden></a>
     </div>
   </header>
   <main class="wrap">
     <section class="drop" id="dropzone" aria-labelledby="import-heading">
       <div>
         <h2 id="import-heading">导入数据集 JSON</h2>
-        <p class="muted small">选择或拖入待录、定稿文件。文件在本机浏览器中读取。</p>
+        <p class="muted small" id="import-hint">选择或拖入待录、定稿 JSON。</p>
       </div>
       <div class="actions">
         <button type="button" class="btn primary" id="choose-json">选择 JSON</button>
-        <button type="button" class="btn" id="choose-wav" disabled>选择 WAV 所在项目文件夹</button>
       </div>
       <input type="file" id="json-file" accept=".json,application/json" hidden>
-      <input type="file" id="wav-folder" webkitdirectory multiple hidden>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
-    <section id="workspace-home" class="card workspace-panel" aria-labelledby="history-heading" hidden>
-      <h2 id="history-heading">最近导入</h2>
+    <details id="workspace-home" class="card workspace-panel batch-part" aria-labelledby="history-heading" hidden>
+      <summary id="history-heading">最近导入</summary>
       <ul id="history-list" class="history-list"></ul>
       <details class="batch-part" id="batch-history">
         <summary>已放行批次</summary>
         <ul id="batch-list" class="history-list"></ul>
       </details>
-    </section>
-    <p id="audio-status" class="audio-note small" role="status" hidden></p>
+    </details>
     <section id="workspace" hidden>
       <header class="dataset">
         <div><h2 id="dataset-title"></h2><p id="dataset-description" class="muted"></p></div>
-        <span class="badge" id="dataset-stage"></span>
+        <div class="dataset-meta"><span id="dataset-version" class="muted small"></span><span class="badge" id="dataset-stage"></span>
+          <span id="audit-header" class="muted small"></span><progress id="audit-progress" aria-label="本批抽检进度" max="1" value="0"></progress></div>
       </header>
       <nav class="tabbar" role="tablist" aria-label="检测视图">
-        <button type="button" class="tab" role="tab" id="tab-overview" aria-controls="overview">覆盖总览</button>
-        <button type="button" class="tab" role="tab" id="tab-samples" aria-controls="samples">样本与配对</button>
-        <button type="button" class="tab" role="tab" id="tab-problems" aria-controls="problems">问题清单</button>
-        <button type="button" class="tab" role="tab" id="tab-audit" aria-controls="audit">人工抽检</button>
+        <button type="button" class="tab" role="tab" id="tab-overview" aria-controls="overview">合理性概览</button>
+        <button type="button" class="tab" role="tab" id="tab-samples" aria-controls="samples">对话材料</button>
+        <button type="button" class="tab" role="tab" id="tab-audit" aria-controls="audit">抽检与审核</button>
         <button type="button" class="tab" role="tab" id="tab-release" aria-controls="release" hidden>录制清单</button>
       </nav>
       <section id="overview" role="tabpanel" aria-labelledby="tab-overview"></section>
       <section id="samples" role="tabpanel" aria-labelledby="tab-samples" hidden>
-        <div class="toolbar">
+        <h2>对话材料</h2>
+        <div class="toolbar card">
           <label class="field grow">搜索编号、场景、原文或提示<input id="search" type="search" placeholder="如 H001、门铃"></label>
           <label class="field">场景<select id="scene-filter"></select></label>
           <label class="field">分组<select id="group-filter"></select></label>
           <label class="field">说话人<select id="speaker-filter"></select></label>
           <label class="field">朗读预设<select id="label-filter"></select></label>
-          <label class="field">人工金标<select id="gold-filter"></select></label>
           <label class="field">配对<select id="pair-filter"><option value="">全部</option><option value="pair">配对</option><option value="single">独立样本</option></select></label>
-          <label class="field">状态<select id="issue-filter"><option value="">全部</option><option value="issue">有问题</option><option value="disagreement">初审有分歧</option><option value="missing-audio">所选文件夹缺 WAV</option></select></label>
+          <label class="field">问题<select id="issue-filter"><option value="">全部</option><option value="issue">有待核查项</option></select></label>
+          <button type="button" class="btn" id="clear-sample-filters">重置筛选</button>
         </div>
         <div id="sample-count" class="muted small" role="status"></div>
-        <div class="card scroll" id="sample-table"></div>
-        <div id="detail" class="detail card" tabindex="-1" hidden></div>
+        <div class="sample-layout">
+          <div class="card sample-nav" id="sample-table"></div>
+          <article id="detail" class="detail card" tabindex="-1"></article>
+        </div>
       </section>
-      <section id="problems" role="tabpanel" aria-labelledby="tab-problems" class="card" hidden></section>
       <section id="audit" role="tabpanel" aria-labelledby="tab-audit" class="card" hidden>
-        <h2>人工抽检</h2>
+        <h2>抽检与审核</h2>
         <p class="muted small" id="audit-explanation">每组 A/B 为一个抽检单元。按场景、朗读预设和风险项组织抽检。</p>
         <div class="toolbar">
           <label class="field">抽检种子<input id="audit-seed" type="text" value="speech-emotion-v1" maxlength="128"></label>
@@ -210,6 +257,7 @@
       </section>
       <section id="release" role="tabpanel" aria-labelledby="tab-release" class="card" hidden></section>
     </section>
+    <template id="operations-panels">
     <section id="batch-work" class="card workspace-panel" aria-labelledby="batch-heading" hidden>
       <h2 id="batch-heading">录音回包与听审</h2>
       <p class="muted small" id="batch-name"></p>
@@ -224,14 +272,17 @@
       <div id="archive-result"></div>
       <div id="listening-result"></div>
     </section>
+    </template>
   </main>
   <!-- PRELOADED_DATASET -->
   <script>
     "use strict";
     const $ = id => document.getElementById(id);
     const workspaceMode = document.body.dataset.workspace === "1";
+    const operationsMode = workspaceMode && new URLSearchParams(location.search).get("view") === "operations";
     const fields = ["sample_id","scene","group","speaker_id","text","intended_label","cue","pair_id","audio"];
-    const views = ["overview","samples","problems","audit",...(workspaceMode ? ["release"] : [])];
+    const views = ["overview","samples","audit","release"];
+    const activeViews = operationsMode ? ["release"] : ["overview","samples","audit"];
     const names = {
       input_error:"JSON 字段错误",invalid_id:"样本编号无效",duplicate_id:"样本编号重复",
       invalid_audio_path:"WAV 路径无效",shared_audio_path:"多个样本共用 WAV 路径",
@@ -241,15 +292,17 @@
       missing_pair_id:"对照样本缺少配对编号",unexpected_pair_id:"非对照分组出现配对",
       label_in_text:"录制文本含标签词",cue_word_missing:"表演提示引用不在原文",
       empty_text:"无有效录制文本",unexpected_text_duplicate:"组外文本重复",
+      label_boundary_review:"固定词或跨句的标签命中",emotion_word_review:"台词疑似直接暗示情绪",
+      script_markup:"台词混入稿件标记",stage_instruction_in_text:"台词内疑似表演指示",
+      written_register:"台词有书面语线索",cue_inside_text:"表演提示疑似混入台词",
+      generic_cue:"表演提示过于笼统",pair_same_cue:"对照组共用表演提示",
       quota_mismatch:"配额不符",pair_combinations:"配对情绪组合不符",scene_pair_combinations:"场景配对组合不符",
       pair_size_or_id:"配对编号或条数无效",pair_speaker_id:"组内说话人不一致",pair_text:"组内原文不一致",
       pair_group:"组内分组不一致",pair_scene:"组内场景不一致",pair_preset:"组内须使用不同的朗读预设",
-      duplicate_final:"定稿编号重复",unknown_final:"定稿编号找不到样本",invalid_gold:"人工金标不在标签范围内",
-      unfinished_or_bad_quality:"定稿版本或音质结论不合格",missing_final:"样本缺定稿",
-      same_pair_gold:"组内金标相同",pair_gold_targets:"配对金标与要求的情绪组合不符",
       near_duplicate:"组外台词近重复",template_concentration:"句式模板集中",speaker_concentration:"情绪覆盖集中于单人",
       revision_needs_review:"本版变更需复检",
-      missing_wav:"所选文件夹中缺 WAV",audio_unplayable:"浏览器无法播放 WAV"
+      profile_unconfirmed:"项目验收目标待确认",undeclared_group:"采录分组未声明",
+      duplicate_source_id:"存量录音来源重复"
     };
     const phrases = /“([^”\n]+)”|「([^」\n]+)」|‘([^’\n]+)’|"([^"\n]+)"/g;
     const asText = value => typeof value === "string" ? value : "";
@@ -275,14 +328,50 @@
     function normalizeText(text) {
       return fold(text).replace(/[\s\p{P}\u0085\u001c-\u001f]/gu, "");
     }
+    const labelCharacters = new Map([..."開憤驚訝厭惡傷氣懼興樂悅歡擔憂慮"].map((char,index) =>
+      [char,"开愤惊讶厌恶伤气惧兴乐悦欢担忧虑"[index]]));
+    const incidentalLabelContexts = {
+      开心:["开心果"],中性:["中性笔","中性色","中性洗涤剂","中性清洁剂"],生气:["生气勃勃"]
+    };
+    const clauseBreaks = /[。！？!?，,、；;：:]/u;
+    const labelTerms = {开心:["高兴","快乐"],悲伤:["伤心","难过"],愤怒:["气愤"],害怕:["恐惧"],厌恶:["嫌恶","反感"],惊讶:["吃惊","诧异"]};
+    function labelKey(text) {
+      return [...fold(text)].map(char => labelCharacters.get(char) || char)
+        .filter(char => /[\p{L}\p{N}]/u.test(char)).join("");
+    }
+    function labelSpans(text, words) {
+      const original = [...text], offsets = [];
+      let compact = "";
+      for (const [index,char] of original.entries()) {
+        const part = labelKey(char);
+        compact += part;
+        for (let i = 0; i < part.length; i++) offsets.push(index);
+      }
+      const direct = new Map(), context = new Map();
+      const latinNeighbor = index => /^[a-z0-9]+$/.test(labelKey(original[index] || ""));
+      for (const word of words) {
+        if (!word) continue;
+        let cursor = 0;
+        while (cursor < compact.length) {
+          const index = compact.indexOf(word,cursor);
+          if (index < 0) break;
+          cursor = index + word.length;
+          const start = offsets[index], end = offsets[cursor - 1] + 1;
+          if (/^[a-z0-9]+$/.test(word) && (latinNeighbor(start - 1) || latinNeighbor(end))) continue;
+          const span = original.slice(start,end).join("");
+          const incidental = Object.hasOwn(incidentalLabelContexts,word)
+            && incidentalLabelContexts[word].some(form => compact.startsWith(form,index)
+              && !clauseBreaks.test(original.slice(start,offsets[index + form.length - 1] + 1).join("")));
+          const target = incidental || clauseBreaks.test(span) ? context : direct;
+          target.set(start + ":" + end,{field:"text",start,end,text:span});
+        }
+      }
+      return {direct:[...direct.values()],context:[...context.values()]};
+    }
     function wavePath(path) {
       if (!path.trim() || /[\\\u0000-\u001f]/.test(path) || /^(\/|[A-Za-z]:)/.test(path)
           || path.split("/").includes("..") || !/\.wav$/i.test(path)) return null;
       return path.split("/").filter(part => part && part !== ".").join("/");
-    }
-    function sameSet(a, b) {
-      const left = new Set(a), right = new Set(b);
-      return left.size === right.size && [...left].every(value => right.has(value));
     }
     function addDesignRisks(byText, rows, add) {
       const bigrams = new Map(), patterns = new Map();
@@ -336,13 +425,11 @@
       if (!Array.isArray(cfg.labels) || !cfg.labels.length || cfg.labels.some(label => blank(label) || label !== label.trim())
           || new Set(cfg.labels).size !== cfg.labels.length) throw new Error("config.labels 应为互不重复的非空标签列表。");
       if (!Array.isArray(data.samples) || !data.samples.length) throw new Error("samples 应包含至少一条样本。");
-      if (Object.hasOwn(data, "annotations") && !Array.isArray(data.annotations)) throw new Error("annotations 应为列表。");
-
-      const result = {data, labels:cfg.labels, rows:[], pairs:new Map(), issues:[], annotations:new Map(),
+      const result = {data, labels:cfg.labels, rows:[], pairs:new Map(), issues:[],
         stage:Object.hasOwn(data, "annotations") ? "final" : "draft"};
-      const add = (code, detail, rows = [], explicitIds = [], severity = "error") => {
+      const add = (code, detail, rows = [], explicitIds = [], severity = "error", evidence = []) => {
         result.issues.push({code, detail, rows:rows.map(row => row.index),
-          sample_ids:all(rows.map(row => row.sample_id).filter(Boolean), explicitIds), severity});
+          sample_ids:all(rows.map(row => row.sample_id).filter(Boolean), explicitIds), severity, evidence});
       };
       const malformed = path => add("input_error", path);
       function stringList(key) {
@@ -354,7 +441,9 @@
       const pairGroups = stringList("pair_groups");
       const newGroups = stringList("new_recording_groups");
       const existingGroups = stringList("existing_recording_groups");
-      const forbidden = all(cfg.labels, [...stringList("label_aliases")]);
+      const forbidden = new Set(all(cfg.labels,[...stringList("label_aliases")]).map(labelKey));
+      if (forbidden.has("愤怒")) forbidden.add("生气");
+      const hints = all([...forbidden].flatMap(label => Object.hasOwn(labelTerms,label) ? labelTerms[label] : [])).filter(label => !forbidden.has(label));
       if ([...newGroups].some(group => existingGroups.has(group))) malformed("新录分组与存量录音分组重叠");
       for (const key of ["forbid_label_words","check_cue_quotes","require_pair_target_labels"]) {
         if (Object.hasOwn(cfg, key) && typeof cfg[key] !== "boolean") malformed("config." + key + " 应为布尔值");
@@ -393,20 +482,20 @@
           if (blank(row[field])) add("missing_value", field, [row]);
         }
         if (row.intended_label && !cfg.labels.includes(row.intended_label)) add("invalid_preset", row.intended_label, [row]);
-        if (newGroups.has(row.group) && !row.intended_label) add("missing_preset", row.group, [row]);
-        if (newGroups.has(row.group) && blank(row.cue)) {
-          add("missing_cue", "录制前请补充可执行的表演提示", [row], [], "warning");
-        }
+        if (!existingGroups.has(row.group) && !row.intended_label) add("missing_preset", row.group, [row]);
+        if (!existingGroups.has(row.group) && blank(row.cue)) add("missing_cue","录制前请补充可执行的表演提示",[row]);
+        if (newGroups.size && !newGroups.has(row.group) && !existingGroups.has(row.group)) add("undeclared_group",row.group,[row]);
         if (existingGroups.has(row.group)) {
           if (row.intended_label) add("unexpected_preset", row.group, [row]);
           if (blank(sample.source_id)) add("source_unconfirmed", row.group, [row]);
         }
         if (pairGroups.has(row.group) && !row.pair_id) add("missing_pair_id", row.group, [row]);
         if (pairGroups.size && !pairGroups.has(row.group) && row.pair_id) add("unexpected_pair_id", row.pair_id, [row]);
-        if (cfg.forbid_label_words === true) {
-          const words = forbidden.filter(word => fold(row.text).includes(fold(word)));
-          if (words.length) add("label_in_text", words.join("、"), [row]);
-        }
+        const match = labelSpans(row.text,forbidden);
+        if (match.direct.length) add("label_in_text","台词出现标签或已登记别名。",[row],[],cfg.forbid_label_words === false ? "warning" : "error",match.direct);
+        if (match.context.length) add("label_boundary_review","请确认是否为固定词或跨句巧合。",[row],[],"warning",match.context);
+        const implied = labelSpans(row.text,hints).direct;
+        if (implied.length) add("emotion_word_review","请核对明显的情绪词是否影响语气辨别。",[row],[],"warning",implied);
         if (cfg.check_cue_quotes !== false) {
           for (const match of row.cue.matchAll(phrases)) {
             const word = match.slice(1).find(Boolean);
@@ -445,7 +534,7 @@
           add("unexpected_text_duplicate", "统一全半角并去除空白和标点后文本重复", rows);
         }
       }
-      if (result.stage === "draft") addDesignRisks(byText,result.rows,add);
+      addDesignRisks(byText,result.rows,add);
 
       function quotas(name, targets, actual, locate) {
         if (targets === undefined) return;
@@ -501,66 +590,17 @@
           combinations("scene_pair_combinations." + scene, targets, pairs, "scene_pair_combinations",getRows(byScene,scene));
         }
       }
-      if (result.stage === "final") {
-        for (const [index, annotation] of data.annotations.entries()) {
-          if (!object(annotation)) {
-            malformed("annotations[" + index + "] 应为对象");
-            continue;
-          }
-          const id = annotation.sample_id, rows = getRows(byId, id);
-          for (const field of ["sample_id","human_label","quality","version"]) {
-            if (typeof annotation[field] !== "string") {
-              add("input_error", "annotations[" + index + "]." + field + " 应为字符串", rows);
-            }
-          }
-          if (typeof id !== "string") continue;
-          if (result.annotations.has(id)) add("duplicate_final", id, rows, [id]);
-          result.annotations.set(id, annotation);
-          if (!rows.some(row => row.audioPath)) add("unknown_final", id, rows, [id]);
-          if (!cfg.labels.includes(annotation.human_label)) add("invalid_gold", id, rows, [id]);
-          if (blank(annotation.version) || annotation.quality !== "pass") add("unfinished_or_bad_quality", id, rows, [id]);
-          if (annotation.initial_disagreement !== null && typeof annotation.initial_disagreement !== "boolean") {
-            add("input_error", "annotations[" + index + "].initial_disagreement 应为布尔值或 null", rows, [id]);
-          }
-        }
-        for (const row of result.rows) {
-          if (!result.annotations.has(row.sample_id)) add("missing_final", row.sample_id, [row]);
-        }
-        nestedQuotas("gold_quotas", byGroup, row => validGold(result,row));
-        for (const [id, rows] of result.pairs) {
-          if (rows.length !== 2) continue;
-          const labels = rows.map(row => result.annotations.get(row.sample_id)?.human_label);
-          if (!labels.every(Boolean)) continue;
-          if (labels[0] === labels[1]) add("same_pair_gold", id, rows);
-          if (cfg.require_pair_target_labels === true && !sameSet(labels, rows.map(row => row.intended_label))) {
-            add("pair_gold_targets", id, rows);
-          }
-        }
-      }
-      if (Object.hasOwn(data, "annotation_source")) {
-        const source = data.annotation_source;
-        if (result.stage !== "final" || !object(source) || blank(source.file) || /[\\/:]/.test(source.file)
-            || typeof source.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(source.sha256)) {
-          malformed("annotation_source 需要 annotations，且应提供文件名及 SHA-256");
-        }
-      }
       result.byGroup = byGroup;
       result.byScene = byScene;
       result.uniqueTextCount = byText.size - Number(byText.has(""));
       return result;
     }
 
-    function validGold(report,row) {
-      const annotation = report.annotations.get(row.sample_id);
-      return annotation && report.labels.includes(annotation.human_label)
-        && annotation.quality === "pass" && !blank(annotation.version) ? annotation.human_label : "";
-    }
-
-    const state = {report:null, filename:"", sha256:null, tab:"overview", detail:null, audioFiles:null,
-      audioErrors:new Map(), objectUrls:[], audit:[], reviewedUnits:new Map(), notes:new Map(), load:0,
+    const state = {report:null, filename:"", sha256:null, tab:"overview", detail:null, samplePage:1, materialRows:null, focusSample:false,
+      audit:[], reviewedUnits:new Map(), notes:new Map(), load:0, profile:null, profileChoices:[],
       managedByHash:new Map(), roster:Object.create(null), releasePreview:null, releasedBatch:null,
       batchId:null, batchLoad:0, statusLoad:0, batchStatus:null, zipPreview:null, archiveBusy:false};
-    const filters = ["search","scene-filter","group-filter","speaker-filter","label-filter","gold-filter","pair-filter","issue-filter"];
+    const filters = ["search","scene-filter","group-filter","speaker-filter","label-filter","pair-filter","issue-filter"];
     function node(tag, text, className) {
       const element = document.createElement(tag);
       if (text !== undefined) element.textContent = String(text);
@@ -612,17 +652,17 @@
     }
     function resetFilters() {
       for (const id of filters) $(id).value = "";
+      state.materialRows = null;
+      state.samplePage = 1;
     }
     function showTab(tab) {
       state.tab = tab;
-      releaseAudio();
       for (const view of views) {
         $(view).hidden = view !== tab;
         $("tab-" + view).setAttribute("aria-selected",String(view === tab));
         $("tab-" + view).tabIndex = view === tab ? 0 : -1;
       }
       if (tab === "overview") renderOverview();
-      if (tab === "problems") renderProblems();
       if (tab === "samples") renderSamples();
       if (tab === "audit") renderAudit();
       if (tab === "release") renderRelease();
@@ -630,16 +670,16 @@
     function openSample(row, reset = false) {
       if (reset) resetFilters();
       state.detail = row.index;
+      state.focusSample = true;
       showTab("samples");
-      $("detail").focus();
     }
-    function selectCoverage(scene, label, gold = false) {
+    function selectCoverage(scene, label, group) {
       resetFilters();
-      $("scene-filter").value = scene;
-      $(gold ? "gold-filter" : "label-filter").value = label;
+      $("scene-filter").value = scene || "";
+      $("label-filter").value = label || "";
+      $("group-filter").value = group || "";
       state.detail = null;
       showTab("samples");
-      $("sample-count").scrollIntoView({block:"nearest"});
     }
     function jumpFilter(id, value) {
       resetFilters();
@@ -647,262 +687,439 @@
       state.detail = null;
       showTab("samples");
     }
-    function evidenceStatus() {
-      if (!state.report) return;
-      const rows = state.report.rows;
-      const matched = rows.filter(row => state.audioFiles?.has(row.audioPath)).length;
-      const text = state.audioFiles
-        ? "所选项目文件夹匹配 " + matched + " / " + rows.length + " 条 WAV。点样本编号可试听。"
-        : (state.report.stage === "draft" ? "待录数据 · " : "定稿数据 · ") + "音频实物未核验。选择含清单相对路径的项目文件夹可定位和试听。";
-      $("audio-status").textContent = text;
-      $("audio-status").hidden = false;
-    }
-    function goldFor(row) {
-      return asText(state.report.annotations.get(row.sample_id)?.human_label);
-    }
     function issueList() {
-      const missing = (state.audioFiles ? state.report.rows.filter(row => row.audioPath && !state.audioFiles.has(row.audioPath)) : [])
-        .map(row => ({code:"missing_wav",detail:row.audio,sample_ids:[row.sample_id],rows:[row.index],severity:"warning"}));
-      return [...state.report.issues,...missing,...state.audioErrors.values()];
+      return state.report.issues;
     }
     function hasIssueSet() {
-      return new Set(issueList().flatMap(issue => issue.rows));
+      return new Set(designIssues().filter(item => item.severity !== "info").flatMap(issue => issue.rows));
     }
-    function metric(name, value, click) {
+    function metric(name, value, click, note) {
       const item = node("div",undefined,"metric");
       item.append(node("strong",value),click ? button(name,click,"btn link") : node("span",name));
+      if (note) item.append(node("span",note,"metric-note small"));
       return item;
     }
     function delta(actual, expected) {
-      if (!Number.isInteger(expected)) return "—";
+      if (!Number.isInteger(expected)) return "未设目标";
       const difference = actual - expected;
       return difference ? node("span",difference > 0 ? "+" + difference : difference,"changed") : "0";
     }
+    function percent(part, total) {
+      return total ? (100 * part / total).toFixed(1) + "%" : "无样本";
+    }
+    function confirmedTargets() {
+      return state.report.check?.profile?.targets || state.profile?.targets || null;
+    }
+    function pairShape(members, existing) {
+      if (members.length !== 2) return false;
+      const [a,b] = members;
+      return !!a.pair_id.trim() && a.pair_id === a.pair_id.trim() && !!a.text.trim() && a.text === b.text
+        && !!a.speaker_id.trim() && a.speaker_id === b.speaker_id && a.scene === b.scene && a.group === b.group
+        && ((existing.has(a.group) && !a.intended_label && !b.intended_label)
+          || (state.report.labels.includes(a.intended_label) && state.report.labels.includes(b.intended_label) && a.intended_label !== b.intended_label))
+        && !!a.audioPath && !!b.audioPath && a.audioPath.toLowerCase() !== b.audioPath.toLowerCase()
+        && !!a.sample_id && !!b.sample_id && a.sample_id !== b.sample_id;
+    }
+    function pairCoverage(report, options) {
+      const combinations = new Map(), declared = Array.isArray(options.pair_combinations);
+      const existing = new Set(Array.isArray(report.data.config.existing_recording_groups) ? report.data.config.existing_recording_groups : []);
+      function itemFor(labels) {
+        const key = JSON.stringify([...labels].sort());
+        if (!combinations.has(key)) combinations.set(key,{labels:[...labels].sort(),target:declared ? 0 : null,actual:0,valid:0,rows:[]});
+        return combinations.get(key);
+      }
+      for (const labels of declared ? options.pair_combinations : []) {
+        if (Array.isArray(labels) && labels.length === 2) itemFor(labels).target++;
+      }
+      let valid = 0;
+      for (const rows of report.pairs.values()) {
+        const good = pairShape(rows,existing);
+        valid += Number(good);
+        if (rows.length !== 2) continue;
+        const item = itemFor(rows.map(row => row.intended_label || "待核验"));
+        item.actual++;
+        item.valid += Number(good);
+        item.rows.push(...rows);
+      }
+      const authoritative = report.check?.metrics;
+      if (Array.isArray(authoritative?.pair_combinations)) {
+        for (const entry of authoritative.pair_combinations) {
+          if (!Array.isArray(entry.labels)) continue;
+          const item = itemFor(entry.labels);
+          Object.assign(item,{target:entry.target,actual:entry.actual,valid:entry.valid});
+        }
+      }
+      return {valid:authoritative?.valid_pairs ?? valid, combinations:[...combinations.values()]};
+    }
+    const healthGroups = [
+      ["structure","结构与编号","检查 JSON 字段、唯一编号、录制来源及计划路径。"],
+      ["quota","验收配额","按独立确认的目标核对分组、场景与情绪分布。"],
+      ["text","文本重复与标签泄漏","核对组外重复、明确禁止的标签词及疑似文字捷径。"],
+      ["pair","同句对照","核对一组两条、同人同文、不同预设和指定组合。"],
+      ["cue","表演提示与覆盖偏差","核对提示与台词、句式与说话人集中等问题。"]
+    ];
+    function groupForFinding(issue) {
+      if (issue.category === "evidence") return "";
+      if (issue.code === "pair_combinations" || issue.code === "scene_pair_combinations") return "pair";
+      if (healthGroups.some(([key]) => key === issue.category)) return issue.category;
+      if (/pair/.test(issue.code)) return "pair";
+      if (/quota|profile|target/.test(issue.code)) return "quota";
+      if (/label_in_text|label_boundary|emotion_word|script_markup|stage_instruction|written_register|text_duplicate|near_duplicate|empty_text/.test(issue.code)) return "text";
+      if (/cue|concentration|naturalness|scene_fit/.test(issue.code)) return "cue";
+      if (/gold|audio_unplayable|missing_wav|final|annotation/.test(issue.code)) return "";
+      return "structure";
+    }
+    function designIssues() {
+      return issueList().filter(item => groupForFinding(item));
+    }
+    function findingItem(item, byIndex) {
+      const row = node("li");
+      row.append(node("span",item.severity === "error" ? "阻断" : item.severity === "info" ? "提示" : "待核查",
+         "badge " + (item.severity === "error" ? "error" : item.severity === "warning" ? "warn" : "")),
+         node("strong","　" + (names[item.code] || item.code)), node("div",item.detail,"small muted"));
+      if (Array.isArray(item.evidence) && item.evidence.length) {
+        const evidence = item.evidence.filter(span => typeof span?.text === "string").map(span => span.text);
+        if (evidence.length) row.append(node("div",[...new Set(evidence)].map(text => "「" + text + "」").join("、"),"small"));
+      }
+      const targets = item.rows.map(index => byIndex.get(index)).filter(Boolean);
+      if (targets.length) {
+        const holder = node("div",undefined,"actions");
+        for (const target of targets) holder.append(button(target.sample_id || "第 " + (target.index + 1) + " 条",
+            () => openSample(target,true),"btn link"));
+        row.append(holder);
+      }
+      return row;
+    }
+    function renderHealth() {
+      const panel = node("section",undefined,"card health");
+      panel.id = "health-check";
+      panel.tabIndex = -1;
+      panel.append(node("h3","数据集健康度自动体检"));
+      const rows = state.report.rows;
+      const byIndex = new Map(rows.map(row => [row.index,row]));
+      const issues = designIssues();
+      for (const [key,title,description] of healthGroups) {
+        const items = issues.filter(item => groupForFinding(item) === key);
+        const blockers = items.filter(item => item.severity === "error").length;
+        const warnings = items.filter(item => item.severity === "warning").length;
+        const affected = new Set(items.flatMap(item => item.rows)).size;
+        const pending = key === "quota" && state.report.check?.target_status !== "matched" && !confirmedTargets();
+        const stateLabel = blockers ? "阻断" : warnings ? "待核查" : pending ? "目标待确认"
+          : state.report.check ? "未发现异常" : "基础检查未发现异常";
+        const details = node("details");
+        details.dataset.category = key;
+        const summary = node("summary");
+        summary.append(node("strong",title),node("span",stateLabel,"badge " + (blockers ? "error" : warnings || pending ? "warn" : "")),
+          node("span","　" + items.length + " 项 · " + affected + " 条样本","small muted"));
+        const content = node("div");
+        content.append(node("p",description,"small muted"));
+        if (items.length) {
+          const list = node("ul",undefined,"issues");
+          for (const item of items) list.append(findingItem(item,byIndex));
+          content.append(list);
+        }
+        details.append(summary,content);
+        panel.append(details);
+      }
+      return panel;
+    }
+    function renderProfileControls() {
+      if (!workspaceMode || !state.profileChoices?.length || state.releasedBatch) return null;
+      const box = node("details",undefined,"profile-controls card");
+      box.append(node("summary",state.profile ? "已确认验收目标 · " + state.profile.label : "确认本批验收目标"));
+      box.open = !state.profile;
+      box.append(node("p","选择适用的验收模板。自定义目标将保存当前 JSON 中的目标配置。","muted small"));
+      const tools = node("div",undefined,"toolbar");
+      const field = node("label","验收目标","field");
+      const choices = node("select");
+      choices.append(new Option("选择目标模板",""));
+      for (const entry of state.profileChoices) choices.append(new Option(entry.label,entry.id));
+      choices.value = state.profile?.id || "";
+      field.append(choices);
+      const status = node("p","","small muted");
+      status.setAttribute("role","status");
+      const confirm = button("确认目标",async () => {
+        if (!choices.value) return;
+        const hash = state.sha256;
+        confirm.disabled = true;
+        try {
+          await flushAuditSave();
+          const result = await workspaceRequest("/datasets/" + hash + "/profile",{profile_id:choices.value});
+          if (hash === state.sha256) openDataset(result.dataset,result.filename,result.sha,result);
+        } catch (error) {
+          status.textContent = error.message;
+          status.className = "notice error";
+        } finally { confirm.disabled = !choices.value; }
+      },"btn primary");
+      confirm.disabled = !choices.value;
+      choices.addEventListener("change",() => { confirm.disabled = !choices.value; });
+      tools.append(field,confirm);
+      box.append(tools,status);
+      return box;
+    }
     function renderOverview() {
-      const report = state.report, cfg = report.data.config, rows = report.rows;
-      const issues = issueList();
+      const report = state.report, declared = report.data.config, rows = report.rows;
+      const locked = confirmedTargets(), targets = locked || declared;
+      const issues = designIssues();
       const blockers = issues.filter(issue => issue.severity === "error").length;
-      const warning = issues.length - blockers;
-      const gold = rows.filter(row => validGold(report,row)).length;
-      const overview = $("overview"), metrics = node("div",undefined,"metric-grid");
-      metrics.append(metric("全部样本",report.data.samples.length,() => selectCoverage("","")),
-        metric("不同原文",report.uniqueTextCount),
-        metric("配对组数",report.pairs.size,() => jumpFilter("pair-filter","pair")),
-        metric("说话人编号",counts(rows.filter(row => row.speaker_id.trim()),"speaker_id").size),
-        metric("有效人工金标",gold),
-        metric("自动错误",blockers,() => showTab("problems")));
+      const warning = issues.filter(issue => issue.severity === "warning").length;
+      const affected = new Set(issues.filter(item => item.severity !== "info").flatMap(issue => issue.rows)).size;
+      const overview = $("overview"), metrics = node("div",undefined,"metric-grid core-metrics");
+      const bySpeaker = counts(rows,"speaker_id");
+      const pairs = pairCoverage(report,targets);
+      const countGoals = targets.group_quotas || {};
+      const groupNote = [...report.byGroup.entries()].map(([group,members]) => (group || "分组未填") + " " + members.length + " 条").join(" · ");
+      metrics.append(
+        metric("样本总数",report.check?.metrics?.records ?? report.data.samples.length,() => selectCoverage("", ""),groupNote),
+        metric("不同录制文本",report.check?.metrics?.unique_texts ?? report.uniqueTextCount,undefined,"统一文本格式后计数，同句 A/B 原文计一次。"),
+        metric("同句对照",report.check?.metrics?.pairs ?? report.pairs.size,() => jumpFilter("pair-filter","pair"),
+          report.pairs.size ? "结构合规 " + pairs.valid + " 组 · 共 " + rows.filter(row => row.pair_id).length + " 条"
+          + (Array.isArray(targets.pair_combinations) ? " · 目标 " + targets.pair_combinations.length + " 组" : "") : "无对照样本"),
+        metric("覆盖场景",report.check?.metrics?.scenes ?? [...report.byScene.keys()].filter(Boolean).length,undefined,"至少含一条样本的场景。"));
+      const title = node("div",undefined,"overview-title");
+      title.append(node("h2","合理性概览"),node("p","查看样本规模、分布和录前自动体检结果。","muted small"));
+      const signals = node("div",undefined,"signals card");
+      for (const [value,label] of [[report.labels.length,"计划情绪类别"],
+        [[...bySpeaker.keys()].filter(id => id.trim()).length,"已分配说话人编号"],
+        [blockers + " 项","自动阻断"],[warning + " 项","待人工核查"],[affected + " 条","涉及样本"]]) {
+        const signal = node("span",undefined,"small muted");
+        signal.append(node("b",value),node("span",label));
+        signals.append(signal);
+      }
+      const top = node("div",undefined,"status-bar card");
+      const unmatched = report.check?.target_status === "mismatch";
+      const status = blockers ? "有阻断项，请先定位并修订。" : unmatched ? "实际覆盖与确认目标不符。"
+        : !locked ? (workspaceMode ? "结构检查已完成，验收目标待确认。"
+                                  : "本机可核对文件声明的目标，正式验收目标需在工作台确认。")
+        : state.audit.length && state.audit.every(unit => auditVerdict(unit) === "通过")
+          ? "自动检查与本批录前抽检已完成。"
+          : warning ? "自动检查无阻断，仍有待人工核查项。" : "自动检查无阻断，录前还需完成抽检。";
+      top.append(node("p",status),button("查看自动体检",() => {
+        $("health-check").focus();
+        $("health-check").scrollIntoView({block:"start"});
+      }));
       const grid = node("div",undefined,"section-grid");
-      const sceneNames = sorted(all([...report.byScene.keys()],Object.keys(cfg.scene_quotas || {}),
-        Object.keys(cfg.scene_label_quotas || {}),Object.keys(cfg.scene_pair_combinations || {})));
-      const groups = sorted(all([...report.byGroup.keys()],Object.keys(cfg.group_quotas || {})));
-      const fromCount = (map, target, names, filter) => names.map(name => {
-        const actual = getRows(map,name).length;
-        const goal = Number.isInteger(target?.[name]) ? target[name] : null;
-        return [name ? button(name,() => jumpFilter(filter,name),"btn link") : "（空）",
-          goal,actual,delta(actual,goal)];
-      });
-      const distribution = (heading, headers, items, wide) => {
+      const sceneNames = sorted(all([...report.byScene.keys()],Object.keys(targets.scene_quotas || {}),
+        Object.keys(targets.scene_label_quotas || {})));
+      const groups = sorted(all([...report.byGroup.keys()],Object.keys(countGoals)));
+      const total = rows.length;
+      function countLink(count, action) {
+        return count ? button(count,action,"btn link") : 0;
+      }
+      function distribution(heading, headers, items, wide = false) {
         const scroll = node("div",undefined,"scroll");
         scroll.append(table(headers,items));
         grid.append(section(heading,scroll,wide));
-      };
-      distribution("场景覆盖",["场景","目标","实有","差额"],fromCount(report.byScene,cfg.scene_quotas,sceneNames,"scene-filter"));
-      distribution("分组覆盖",["分组","目标","实有","差额"],fromCount(report.byGroup,cfg.group_quotas,groups,"group-filter"));
-      const validCfg = object(cfg.scene_label_quotas) ? cfg.scene_label_quotas : {};
-      const sceneRows = [];
-      for (const scene of sceneNames) {
+      }
+      distribution("按场景覆盖分布",["场景","目标","实有","差额","本批占比",...groups],sceneNames.map(scene => {
         const members = getRows(report.byScene,scene);
-        const presets = counts(members,"intended_label"), finals = counts(members,row => validGold(report,row));
-        const sceneLabels = all(report.labels,[...presets.keys()].filter(Boolean),[...finals.keys()].filter(Boolean),
-          Object.keys(validCfg[scene] || {}));
-        for (const label of sceneLabels) {
-          const actual = presets.get(label) || 0, final = finals.get(label) || 0;
-          const goal = validCfg[scene]?.[label];
-          const preset = actual ? button(actual,() => selectCoverage(scene,label),"btn link") : actual;
-          const human = final ? button(final,() => selectCoverage(scene,label,true),"btn link") : final;
-          sceneRows.push([scene || "（空）",label,Number.isInteger(goal) ? goal : null,preset,delta(actual,goal),human]);
+        const target = targets.scene_quotas?.[scene];
+        const groupCounts = counts(members,"group");
+        return [scene || "场景未填",target ?? "未设目标",countLink(members.length,() => selectCoverage(scene,"")),
+          delta(members.length,target),percent(members.length,total),...groups.map(group =>
+            countLink(groupCounts.get(group) || 0,() => selectCoverage(scene,"",group)))];
+      }),true);
+      const groupRows = [];
+      const overall = counts(rows,"intended_label");
+      for (const group of groups) {
+        const members = getRows(report.byGroup,group), actualByLabel = counts(members,"intended_label");
+        const expectedByLabel = targets.label_quotas?.[group] || {};
+        const labels = all([...actualByLabel.keys()],Object.keys(expectedByLabel));
+        for (const label of labels) {
+          const target = expectedByLabel[label], actual = actualByLabel.get(label) || 0;
+          groupRows.push([group || "分组未填",label || "无朗读预设",target ?? "未设目标",
+            countLink(actual,() => selectCoverage("",label || "__without_preset__",group)),delta(actual,target)]);
         }
       }
-      distribution("场景 × 情绪",["场景","情绪","预设目标","预设实有","预设差额","人工金标"],sceneRows,true);
-      const bySpeaker = counts(rows,"speaker_id");
-      distribution("说话人分布",["说话人编号","样本数"],sorted(bySpeaker.keys()).map(id =>
-        [id ? button(id,() => jumpFilter("speaker-filter",id),"btn link") : "（未分配）",bySpeaker.get(id)]));
-      const labelValues = all(report.labels,rows.map(row => row.intended_label).filter(Boolean));
-      const overallPresets = counts(rows,"intended_label"), overallGold = counts(rows,row => validGold(report,row));
-      distribution("情绪分布",["情绪","朗读预设","人工金标"],labelValues.map(label =>
-        [label,overallPresets.get(label) || 0,overallGold.get(label) || 0]));
-      const speakerLabels = new Map();
-      for (const row of rows) if (row.speaker_id && row.intended_label) addGroup(speakerLabels,row.speaker_id,row);
-      if (speakerLabels.size) {
-        distribution("说话人 × 朗读预设",["说话人",...labelValues],sorted(speakerLabels.keys()).map(id => {
-          const labels = counts(speakerLabels.get(id),"intended_label");
-          return [button(id,() => jumpFilter("speaker-filter",id),"btn link"),...labelValues.map(label => {
-            const count = labels.get(label) || 0;
-            if (!count) return 0;
-            return button(count,() => {
-              resetFilters();
-              $("speaker-filter").value = id;
-              $("label-filter").value = label;
-              state.detail = null;
-              showTab("samples");
-            },"btn link");
-          })];
-        }),true);
+      distribution("按分组与情绪分布",["分组","朗读预设","目标","实有","差额"],groupRows);
+      distribution("按说话人覆盖分布",["说话人编号","样本数","场景数",...report.labels],sorted(bySpeaker.keys()).map(id => {
+        const members = rows.filter(row => row.speaker_id === id);
+        const perLabel = counts(members,"intended_label");
+        const jump = label => {
+          resetFilters();
+          $("speaker-filter").value = id;
+          $("label-filter").value = label;
+          state.detail = null;
+          showTab("samples");
+        };
+        return [id || "未分配",countLink(members.length,() => jump("")),
+          new Set(members.map(row => row.scene).filter(Boolean)).size,...report.labels.map(label =>
+            countLink(perLabel.get(label) || 0,() => jump(label)))];
+      }));
+      distribution("全批情绪分布",["朗读预设","实有","本批占比"],all(report.labels,[...overall.keys()]).map(label => {
+        const count = overall.get(label) || 0;
+        return [label || "无朗读预设",countLink(count,() => selectCoverage("",label || "__without_preset__")),percent(count,total)];
+      }));
+      const pairPanel = node("details",undefined,"card");
+      pairPanel.append(node("summary","按对照组合分布 · " + pairs.combinations.filter(item => item.valid > 0).length + " 种合规组合"));
+      if (pairs.combinations.length) {
+        const scroll = node("div",undefined,"scroll");
+        scroll.append(table(["预设组合","目标","实有","合规组"],pairs.combinations.map(item =>
+          [item.labels.join("／"),item.target ?? "未设目标",
+            countLink(item.actual,() => {
+              const sample = item.rows[0];
+              if (sample) {
+                resetFilters();
+                state.materialRows = new Set(item.rows.map(row => row.index));
+                state.detail = null;
+                showTab("samples");
+              }
+            }),item.valid])));
+        pairPanel.append(scroll);
       }
+      grid.append(pairPanel);
       const lengths = [...new Set(rows.map(row => normalizeText(row.text)).filter(Boolean))].map(value => [...value].length);
-      const lengthBuckets = [["1–8 字",8],["9–20 字",20],["21–40 字",40],["41 字及以上",Infinity]];
+      const lengthPanel = node("details",undefined,"card wide");
+      lengthPanel.append(node("summary","录制文本长度分布"));
       let lower = 0;
-      distribution("原文字数分布",["区间","不同原文数"],lengthBuckets.map(([title,upper]) => {
+      const sizeRows = [["1–8 字",8],["9–20 字",20],["21–40 字",40],["41 字及以上",Infinity]].map(([name,upper]) => {
         const count = lengths.filter(value => value > lower && value <= upper).length;
         lower = upper;
-        return [title,count];
-      }));
-      let message = blockers ? "有 " + blockers + " 项自动错误。点开问题清单核对。" : "当前导入内容的自动规则检查通过。";
-      if (warning) message += " 有 " + warning + " 项待核对提示。";
-      if (report.stage === "draft") {
-        message += blockers ? " 修订 JSON 后重新导入。复检通过后再分派录音。"
-          : " 分派录音前，请人工核对台词、表演提示和同句对照。有问题时修订 JSON 并重新导入。";
-      }
-      if (report.stage === "final") {
-        const disagreements = rows.filter(row => report.annotations.get(row.sample_id)?.initial_disagreement === true).length;
-        message += " 初审有分歧 " + disagreements + " 条。";
-      }
-      overview.replaceChildren(metrics,node("p",message,"muted small"),grid);
+        return [name,count];
+      });
+      const lengthScroll = node("div",undefined,"scroll");
+      lengthScroll.append(table(["区间","不同原文数"],sizeRows));
+      lengthPanel.append(lengthScroll);
+      grid.append(lengthPanel);
+      overview.replaceChildren(title,metrics,signals,top);
+      const profileControls = renderProfileControls();
+      if (profileControls) overview.append(profileControls);
+      overview.append(grid,renderHealth());
     }
-    function sampleFilter(row, issues) {
-      const needle = $("search").value.trim().toLowerCase();
-      const annotation = state.report.annotations.get(row.sample_id);
+
+    function sampleFilter(row, issues, excludeScene = false) {
+      const needle = fold($("search").value.trim());
       const pairMode = $("pair-filter").value;
-      const issueMode = $("issue-filter").value;
-      const specified = (id,value) => !$(id).value || $(id).value === value;
-      return (!needle || [row.sample_id,row.scene,row.pair_id,row.text,row.cue,row.speaker_id].some(v => v.toLowerCase().includes(needle)))
-        && specified("scene-filter",row.scene) && specified("label-filter",row.intended_label)
+      const specified = (id,value) => !$(id).value || $(id).value === value || ($(id).value === "__without_preset__" && !value);
+      return (!state.materialRows || state.materialRows.has(row.index))
+        && (!needle || [row.sample_id,row.scene,row.pair_id,row.text,row.cue,row.speaker_id].some(value => fold(value).includes(needle)))
+        && (excludeScene || specified("scene-filter",row.scene)) && specified("label-filter",row.intended_label)
         && specified("group-filter",row.group) && specified("speaker-filter",row.speaker_id)
-        && specified("gold-filter",validGold(state.report,row))
         && (!pairMode || Boolean(row.pair_id) === (pairMode === "pair"))
-        && (!issueMode || issueMode === "issue" && issues.has(row.index)
-          || issueMode === "disagreement" && annotation?.initial_disagreement === true
-          || issueMode === "missing-audio" && state.audioFiles && row.audioPath && !state.audioFiles.has(row.audioPath));
+        && (!$("issue-filter").value || issues.has(row.index));
     }
     function renderSamples() {
-      releaseAudio();
-      const report = state.report, issues = hasIssueSet(), selected = report.rows.filter(row => sampleFilter(row,issues));
-      $("sample-count").textContent = "显示 " + selected.length + " / " + report.rows.length + " 条";
-      if (!selected.length) $("sample-table").replaceChildren(node("p","没有符合条件的样本。","empty"));
-      else {
-        const entries = selected.map(row => {
-          const annotation = report.annotations.get(row.sample_id), gold = goldFor(row);
-          const id = button(row.sample_id || "第 " + (row.index + 1) + " 条（空编号）",() => openSample(row),"btn link");
-          const info = [issues.has(row.index) ? "有问题" : "",annotation?.initial_disagreement === true ? "初审有分歧" : ""].filter(Boolean);
-          return [id,row.scene || "—",row.pair_id || "—",row.text,row.intended_label || "—",gold || "—",info.join(" · ") || "—"];
+      const report = state.report, issues = hasIssueSet();
+      const matching = report.rows.filter(row => sampleFilter(row,issues,true));
+      const sceneFilter = $("scene-filter").value;
+      const selected = sceneFilter ? matching.filter(row => row.scene === sceneFilter) : matching;
+      const candidateUnits = new Map();
+      for (const row of selected) addGroup(candidateUnits,row.pair_id ? "pair:" + row.pair_id : "row:" + row.index,row);
+      const units = [...candidateUnits.values()];
+      const pageSize = 25, lastPage = Math.max(1,Math.ceil(units.length / pageSize));
+      const focused = state.detail === null ? -1 : units.findIndex(rows => rows.some(row => row.index === state.detail));
+      if (focused >= 0) state.samplePage = 1 + Math.floor(focused / pageSize);
+      const page = Math.min(lastPage,Math.max(1,state.samplePage));
+      const pageUnits = units.slice((page - 1) * pageSize,page * pageSize);
+      const relatedCount = pageUnits.reduce((sum,unit) => sum + (unit[0].pair_id ? getRows(report.pairs,unit[0].pair_id).length : unit.length) - unit.length,0);
+      const count = $("sample-count");
+      count.textContent = selected.length + " / " + report.rows.length + " 条 · 第 " + page + " / " + lastPage + " 页"
+        + (relatedCount ? " · 另显示 " + relatedCount + " 条同组上下文" : "");
+      const nav = $("sample-table");
+      const groups = counts(matching,"scene"), scenes = sorted(groups.keys());
+      const index = node("ul",undefined,"sample-index");
+      function sceneEntry(title,value,total) {
+        const item = node("li");
+        const control = button("",() => {
+          $("scene-filter").value = value;
+          state.detail = null;
+          state.samplePage = 1;
+          renderSamples();
+          [...nav.querySelectorAll("button")].find(element => element.getAttribute("aria-current") === "true")?.focus({preventScroll:true});
         });
-        $("sample-table").replaceChildren(table(["编号","场景","配对","录制文本","朗读预设","人工金标","状态"],entries,"sample-table"));
+        control.setAttribute("aria-current",String(value === sceneFilter));
+        control.append(node("strong",title),node("span",total + " 条","badge"));
+        item.append(control);
+        index.append(item);
       }
-      const found = selected.find(row => row.index === state.detail);
-      const container = $("detail");
-      container.hidden = !found;
-      container.replaceChildren();
-      if (found) {
-        const members = found.pair_id ? getRows(report.pairs,found.pair_id) : [found];
-        container.append(node("h3",found.pair_id ? "配对 " + found.pair_id : "样本 " + found.sample_id));
-        container.append(sampleCards(members));
+      sceneEntry("全部场景","",matching.length);
+      for (const scene of scenes) if (scene) sceneEntry(scene,scene,groups.get(scene));
+      const title = node("h3","场景（" + scenes.filter(Boolean).length + "）");
+      const pages = node("div",undefined,"pager");
+      function navigate(n,focusId) {
+        state.detail = null;
+        state.samplePage = n;
+        renderSamples();
+        $(focusId)?.focus({preventScroll:true});
+        $("detail").scrollIntoView({block:"start"});
       }
-    }
-    function releaseAudio() {
-      for (const url of state.objectUrls) URL.revokeObjectURL(url);
-      state.objectUrls = [];
-    }
-    function addAudio(container,row) {
-      if (!state.audioFiles) return;
-      const file = state.audioFiles.get(row.audioPath);
-      if (!file) {
-        container.append(node("p","所选文件夹中未匹配到 WAV。","muted small"));
-        return;
+      const back = button("上一页",() => navigate(page - 1,"sample-back"));
+      back.id = "sample-back";
+      back.disabled = page <= 1;
+      const next = button("下一页",() => navigate(page + 1,"sample-next"));
+      next.id = "sample-next";
+      next.disabled = page >= lastPage;
+      pages.append(back,node("span",page + " / " + lastPage,"small muted"),next);
+      nav.replaceChildren(title,index,pages);
+      const detail = $("detail");
+      detail.replaceChildren(node("h3",sceneFilter || "全部场景"),node("p","本页 " + pageUnits.length + " 个材料单元 · 每页最多 25 个单元","small muted"));
+      if (state.materialRows) detail.append(button("清除对照组合筛选",() => {
+        state.materialRows = null;
+        state.detail = null;
+        state.samplePage = 1;
+        renderSamples();
+      }));
+      if (!pageUnits.length) detail.append(node("p","没有符合条件的样本。","empty"));
+      const pageList = node("div",undefined,"material-list");
+      for (const unit of pageUnits) {
+        const first = unit[0], members = first.pair_id ? getRows(report.pairs,first.pair_id) : unit;
+        const item = node("section",undefined,"material-unit");
+        const target = members.find(row => row.index === state.detail);
+        item.id = "material-" + (target || first).index;
+        item.tabIndex = -1;
+        if (first.pair_id) item.append(node("h4","同句对照 " + first.pair_id));
+        item.append(sampleCards(members));
+        pageList.append(item);
       }
-      const start = button("试听 " + row.sample_id, () => {
-        const player = node("audio");
-        player.controls = true;
-        player.preload = "none";
-        player.setAttribute("aria-label",row.sample_id + " 录音");
-        const url = URL.createObjectURL(file);
-        state.objectUrls.push(url);
-        const reportError = () => {
-          if (state.audioErrors.has(row.index)) return;
-          state.audioErrors.set(row.index,{code:"audio_unplayable",detail:row.audio,rows:[row.index],
-            sample_ids:[row.sample_id],severity:"warning"});
-          container.append(node("p","浏览器无法播放此 WAV。","muted small"));
-        };
-        player.addEventListener("error",reportError,{once:true});
-        start.replaceWith(player);
-        player.src = url;
-        player.play().catch(error => { if (error.name === "NotSupportedError") reportError(); });
-      });
-      container.append(start);
+      detail.append(pageList);
+      if (state.focusSample && focused >= 0) {
+        const target = $("material-" + state.detail);
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:"nearest"});
+      }
+      state.focusSample = false;
     }
     function sampleCards(members) {
       const layout = node("div",undefined,"sides");
       for (const [index,row] of members.entries()) {
         const card = node("article",undefined,"side");
-        const annotation = state.report.annotations.get(row.sample_id);
-        const title = (row.pair_id && index < 2 ? (index === 0 ? "A · " : "B · ") : "") + (row.sample_id || "空编号");
-        card.append(node("h3",title),
-          node("p",[row.scene || "场景未填",row.group || "分组未填",row.speaker_id || "说话人未分配"].join(" · "),"muted small"),
-          node("span","朗读预设 " + (row.intended_label || "—"),"badge"),
-          node("blockquote",row.text || "（空原文）"),node("p",row.cue ? "表演提示　" + row.cue : "表演提示未填","tip"));
-        if (annotation) {
-          const disagreement = annotation.initial_disagreement === true ? " · 初审有分歧" : "";
-          card.append(node("p","人工金标 " + (asText(annotation.human_label) || "—") + " · 音质 "
-            + (annotation.quality === "pass" ? "合格" : "待确认") + disagreement,"muted small"));
+        const title = (row.pair_id && index < 2 ? (index === 0 ? "A · " : "B · ") : "") + (row.sample_id || "样本未编号");
+        const heading = node("div",undefined,"material-heading");
+        heading.append(node("h4",title));
+        if (row.intended_label) heading.append(node("span",row.intended_label,"badge"));
+        card.append(heading,node("p",[row.scene || "场景未填",row.group || "分组未填",row.speaker_id || "说话人未分配"].join(" · "),"muted small"),
+          node("blockquote",row.text || "录制文本未填"));
+        if (row.cue) {
+          const tip = node("div",undefined,"material-cue");
+          tip.append(node("strong","表演提示"),node("p",row.cue,"tip"));
+          card.append(tip);
         }
-        if (row.audio) {
-          const path = node("p",undefined,"muted small");
-          path.append(node("code",row.audio));
-          card.append(path);
+        const findings = designIssues().filter(item => item.severity !== "info" && item.rows.includes(row.index));
+        if (findings.length) {
+          const diagnostics = node("details",undefined,"material-findings");
+          diagnostics.append(node("summary","查看 " + findings.length + " 项质检发现"));
+          const evidence = node("ul",undefined,"issues");
+          for (const item of findings) evidence.append(findingItem({...item,rows:[]},new Map()));
+          diagnostics.append(evidence);
+          card.append(diagnostics);
         }
-        addAudio(card,row);
         layout.append(card);
       }
       return layout;
     }
-    function renderProblems() {
-      const panel = $("problems"), items = issueList();
-      const blocked = items.filter(issue => issue.severity === "error").length;
-      const byIndex = new Map(state.report.rows.map(row => [row.index,row]));
-      panel.replaceChildren(node("h2","问题清单"),node("p",blocked + " 项错误 · " + (items.length - blocked) + " 项提示","muted small"));
-      if (items.length && state.report.stage === "draft") {
-        panel.append(node("p","按编号修订原 JSON 后重新导入检查。可在「人工抽检」下载报告，交给 Skill 按编号修订。","muted small"));
-      }
-      if (!items.length) {
-        panel.append(node("p","当前导入内容的自动规则检查通过。文本自然度和表演提示仍可在人工抽检中逐条核对。","empty"));
-        return;
-      }
-      const list = node("ul",undefined,"issues");
-      for (const item of items) {
-        const row = node("li");
-        row.append(node("span",item.severity === "error" ? "错误" : "提示","badge " + (item.severity === "error" ? "error" : "warn")),
-          node("strong","　" + (names[item.code] || item.code)),
-          node("div",item.detail,"small muted"));
-        const targets = item.rows.map(index => byIndex.get(index)).filter(Boolean);
-        if (targets.length) {
-          const holder = node("div",undefined,"actions");
-          for (const target of targets.slice(0,12)) holder.append(button(target.sample_id || "第 " + (target.index + 1) + " 条",() => openSample(target,true),"btn link"));
-          if (targets.length > 12) holder.append(node("span","另有 " + (targets.length - 12) + " 条，见报告。","small muted"));
-          row.append(holder);
-        }
-        list.append(row);
-      }
-      panel.append(list);
-    }
+
     function createAuditUnits() {
       const units = new Map();
       for (const row of state.report.rows) {
         const key = row.pair_id ? "pair:" + row.pair_id : row.sample_id ? "sample:" + row.sample_id : "row:" + row.index;
         addGroup(units,key,row);
       }
-      const issues = new Map();
-      for (const item of state.report.issues) for (const row of item.rows) issues.set(row,(issues.get(row) || 0) + (item.severity === "error" ? 2 : 1));
+      const risks = new Set(designIssues().filter(item => item.severity === "warning").flatMap(item => item.rows));
+      const manual = new Set(state.manualRiskIds || []);
+      const stock = new Set(confirmedTargets()?.existing_recording_groups ?? state.report.data.config.existing_recording_groups ?? []);
       return [...units].map(([key,members]) => ({key,members,
-        rank:members.reduce((sum,row) => sum + (issues.get(row.index) || 0),0)}));
+        rank:members.filter(row => risks.has(row.index) || manual.has(row.sample_id)).length,
+        fields:["text",...(members.some(row => !stock.has(row.group)) ? ["cue"] : []),...(key.startsWith("pair:") ? ["contrast"] : [])]}));
     }
     function auditSettings() {
       const seed = $("audit-seed").value.trim() || "speech-emotion-v1";
@@ -915,47 +1132,60 @@
       for (const byte of new TextEncoder().encode(text)) hash = Math.imul(hash ^ byte,16777619);
       return hash >>> 0;
     }
-    function chooseAudit(savedIds) {
+    function chooseAudit(savedIds, reasons = {}, requirements = {}) {
       const {seed,percent} = auditSettings();
       $("audit-seed").value = seed;
       $("audit-percent").value = percent;
       const unitList = createAuditUnits();
-      if (Array.isArray(savedIds) && savedIds.length) {
+      if (Array.isArray(savedIds)) {
         const byKey = new Map(unitList.map(unit => [unit.key,unit]));
-        state.audit = savedIds.map(id => byKey.get(id)).filter(Boolean);
+        state.audit = savedIds.map(id => byKey.get(id)).filter(Boolean)
+          .map(unit => ({...unit,reasons:reasons[unit.key] || [],fields:requirements[unit.key] || unit.fields}));
         return;
       }
       for (const unit of unitList) unit.hash = auditHash(seed + "\0" + unit.key);
       unitList.sort((a,b) => a.hash - b.hash || (a.key < b.key ? -1 : Number(a.key > b.key)));
-      const chosen = new Map(), covered = new Set();
+      const chosen = new Map(), groups = new Map();
       const coverageKey = row => JSON.stringify([row.scene,row.intended_label]);
-      const take = unit => {
+      const take = (unit,reason) => {
         chosen.set(unit.key,unit);
-        for (const row of unit.members) covered.add(coverageKey(row));
+        (unit.reasons ||= []).push(reason);
       };
-      for (const unit of unitList) if (unit.key.startsWith("pair:") || unit.rank) take(unit);
-      for (const unit of unitList) if (unit.members.some(row => !covered.has(coverageKey(row)))) take(unit);
+      for (const unit of unitList) {
+        if (unit.key.startsWith("pair:")) take(unit,"pair");
+        if (unit.rank) take(unit,"risk");
+        for (const key of new Set(unit.members.map(coverageKey))) addGroup(groups,key,unit);
+      }
+      for (const members of groups.values()) if (!members.some(unit => chosen.has(unit.key))) take(members[0],"stratum");
       const remaining = unitList.filter(unit => !chosen.has(unit.key));
-      for (const unit of remaining.slice(0,Math.ceil(remaining.length * percent / 100))) take(unit);
-      state.audit = [...chosen.values()];
+      for (const unit of remaining.slice(0,Math.ceil(remaining.length * percent / 100))) take(unit,"random");
+      state.audit = unitList.filter(unit => chosen.has(unit.key));
     }
     function auditVerdict(unit) {
       const notes = state.notes.get(unit.key) || {};
-      const keys = unit.key.startsWith("pair:") ? ["text","cue","contrast"] : ["text","cue"];
+      const keys = unit.fields;
       if (keys.some(key => notes[key] === "revise")) return "需修改";
       return keys.every(key => notes[key] === "pass") ? "通过" : "待核对";
     }
     function renderAuditSummary() {
       const summary = $("audit-summary");
+      const checked = state.audit.filter(unit => auditVerdict(unit) !== "待核对");
+      const expectedRows = state.audit.reduce((count,unit) => count + unit.members.length,0);
+      const checkedRows = checked.reduce((count,unit) => count + unit.members.length,0);
+      $("audit-header").textContent = "抽检 " + checked.length + " / " + state.audit.length + " 单元 · "
+        + checkedRows + " / " + expectedRows + " 条";
+      $("audit-header").title = "已检查 " + checkedRows + " / " + expectedRows + " 条样本";
+      $("audit-progress").max = state.audit.length || 1;
+      $("audit-progress").value = checked.length;
       if (!state.audit.length) {
         summary.textContent = "生成抽检清单后，可逐项记录台词和提示的核对意见。";
         return;
       }
-      const total = state.audit.reduce((count,unit) => count + unit.members.length,0);
       const finished = state.audit.filter(unit => auditVerdict(unit) === "通过").length;
       const revise = state.audit.filter(unit => auditVerdict(unit) === "需修改").length;
-      summary.textContent = finished + " / " + state.audit.length + " 个抽检单元通过，共 " + total
-        + " 条样本。需修改 " + revise + " 个单元。" + (workspaceMode ? "" : "关闭前可下载报告保存意见。");
+      summary.textContent = "已检查 " + checked.length + " / " + state.audit.length + " 单元，覆盖 "
+        + checkedRows + " / " + expectedRows + " 条样本。通过 " + finished + " 个，需修改 " + revise + " 个。"
+        + (workspaceMode ? "" : "关闭前可下载报告保存意见。");
     }
     function reviewField(caption,key,notes,tag = "select") {
       const label = node("label",caption,"field");
@@ -988,8 +1218,10 @@
       const cards = state.audit.map(unit => {
         const [first] = unit.members;
         const item = node("details",undefined,"audit-item");
+        const reasonNames = {pair:"A/B 必查",risk:"风险复核",stratum:"补足场景与情绪",random:"剩余样本抽取"};
+        const reasons = (unit.reasons || []).map(reason => reasonNames[reason]).filter(Boolean);
         const description = (first.pair_id ? "配对 " + first.pair_id : "样本 " + first.sample_id)
-          + " · " + (first.scene || "场景未填写") + (unit.rank ? " · 有问题" : "");
+          + " · " + (first.scene || "场景未填写") + (reasons.length ? " · " + reasons.join("、") : "");
         const caption = node("summary",description + " · " + auditVerdict(unit));
         item.append(caption);
         item.addEventListener("input",() => { caption.textContent = description + " · " + auditVerdict(unit); });
@@ -1001,8 +1233,9 @@
           state.notes.set(unit.key,notes);
           state.reviewedUnits.set(unit.key,unit);
           const form = node("div",undefined,"audit-form");
-          form.append(reviewField("台词自然度与场景贴合","text",notes),reviewField("表演提示可执行性","cue",notes));
-          if (first.pair_id) form.append(reviewField("两种语气均可成立","contrast",notes));
+          const captions = {text:"场景与口语自然度",cue:"预设和演绎提示",contrast:"同句两种演法"};
+          form.append(node("p","核对台词是否口语化、符合场景，是否仅看文字就能猜到标签。核对提示是否具体，A/B 是否都成立。","small muted"));
+          for (const key of unit.fields) form.append(reviewField(captions[key],key,notes));
           form.append(reviewField("备注","note",notes,"textarea"));
           content.append(form);
           item.append(content);
@@ -1012,7 +1245,7 @@
       list.replaceChildren(...cards);
     }
     function downloadReport() {
-      const checks = issueList().map(({rows,...issue}) => ({...issue,sample_rows:rows.map(index => index + 1)}));
+      const checks = designIssues().map(({rows,...issue}) => ({...issue,sample_rows:rows.map(index => index + 1)}));
       const auditUnits = new Map(state.audit.map(unit => [unit.key,unit]));
       for (const [key,unit] of state.reviewedUnits) {
         if (Object.values(state.notes.get(key)).some(Boolean)) auditUnits.set(key,unit);
@@ -1021,9 +1254,11 @@
         const notes = state.notes.get(unit.key) || {};
         return {sample_ids:unit.members.map(row => row.sample_id),pair_id:unit.members[0].pair_id || null,
           scene:unit.members[0].scene, text:notes.text || null,cue:notes.cue || null,
-          contrast:notes.contrast || null,note:notes.note || ""};
+          contrast:notes.contrast || null,note:notes.note || "",reasons:unit.reasons || []};
       });
-      const data = {report_version:1,dataset_id:state.report.data.dataset_id,dataset_file:state.filename,
+      const data = {report_version:2,rule_version:state.report.check?.rule_version || null,
+        profile:state.report.check?.profile || null,target_status:state.report.check?.target_status || "unconfirmed",
+        dataset_id:state.report.data.dataset_id,dataset_file:state.filename,
         dataset_sha256:state.sha256,stage:state.report.stage,exported_at:new Date().toISOString(),
         sampling:auditSettings(),
         summary:{sample_count:state.report.data.samples.length,unique_text_count:state.report.uniqueTextCount,
@@ -1102,7 +1337,7 @@
             formatTime(entry.imported_at),status].filter(Boolean).join(" · ");
           return historyItem(entry.title || entry.filename,summary,() => restoreDataset(entry.sha),"打开版本");
         });
-        listItems("batch-list",result.batches || [],"尚无已放行批次。",entry => {
+        if (operationsMode) listItems("batch-list",result.batches || [],"尚无已放行批次。",entry => {
           const batch = typeof entry === "string" ? {batch_id:entry} : entry;
           const id = batch.batch_id || batch.id;
           return historyItem(batch.title || id,[id,formatTime(batch.created_at)].filter(Boolean).join(" · "),
@@ -1116,8 +1351,7 @@
     let pendingAudit = null, auditTimer = null;
     function auditSnapshot() {
       const notes = Object.fromEntries([...state.notes].map(([key,value]) => [key,{...value}]));
-      const risks = state.report.issues.filter(item => item.severity === "warning").flatMap(item => item.sample_ids);
-      return {...auditSettings(),unit_ids:state.audit.map(unit => unit.key),notes,risk_ids:[...new Set(risks)]};
+      return {...auditSettings(),notes,manual_risk_ids:state.manualRiskIds || []};
     }
     function auditSaveStatus(sha,text) {
       if (state.sha256 !== sha) return;
@@ -1154,15 +1388,15 @@
       auditTimer = setTimeout(() => { flushAuditSave().catch(() => {}); },260);
     }
     function restoreAudit(saved) {
-      $("audit-seed").value = saved?.seed || "speech-emotion-v1";
+      $("audit-seed").value = saved?.seed || state.sha256?.slice(0,12) || "speech-emotion-v1";
       $("audit-percent").value = Number.isInteger(saved?.percent) ? saved.percent : 20;
       state.notes = new Map(Object.entries(saved?.notes || {}));
+      state.manualRiskIds = saved?.manual_risk_ids || [];
       const units = createAuditUnits();
       state.reviewedUnits = new Map(units.filter(unit => state.notes.has(unit.key)).map(unit => [unit.key,unit]));
-      chooseAudit(saved?.unit_ids);
+      chooseAudit(saved?.unit_ids,saved?.reasons,saved?.requirements);
     }
     async function regenerateAudit() {
-      releaseAudio();
       chooseAudit();
       renderAudit();
       if (!workspaceMode) return;
@@ -1171,7 +1405,7 @@
       try {
         const saved = await flushAuditSave();
         if (state.sha256 === sha && saved?.audit?.unit_ids) {
-          chooseAudit(saved.audit.unit_ids);
+          chooseAudit(saved.audit.unit_ids,saved.audit.reasons,saved.audit.requirements);
           renderAudit();
         }
       } catch { /* Keep the visible queue and show the save error. */ }
@@ -1203,7 +1437,8 @@
       return true;
     }
     function recordingRoster() {
-      const oldGroups = new Set(state.report.data.config.existing_recording_groups || []);
+      const groups = confirmedTargets()?.existing_recording_groups ?? state.report.data.config.existing_recording_groups;
+      const oldGroups = new Set(Array.isArray(groups) ? groups : []);
       const ids = sorted(new Set(state.report.rows.filter(row => !oldGroups.has(row.group)).map(row => row.speaker_id).filter(Boolean)));
       const form = node("div",undefined,"release-form");
       for (const id of ids) {
@@ -1239,8 +1474,7 @@
       return Object.fromEntries(Object.entries(state.roster).map(([id,record]) => [id,{...record}]));
     }
     function showReleaseState() {
-      $("dataset-stage").textContent = state.releasedBatch ? "已放行"
-        : state.report.stage === "final" ? "定稿数据" : "待录数据";
+      $("dataset-stage").textContent = operationsMode ? (state.releasedBatch ? "已放行" : "录制准备") : "录前文本";
       for (const id of ["audit-seed","audit-percent","pick-audit"]) $(id).disabled = Boolean(state.releasedBatch);
     }
     function renderRelease() {
@@ -1561,43 +1795,66 @@
       $("batch-work").scrollIntoView({block:"start"});
       await refreshBatch();
     }
-    function openDataset(data, filename, hash, managed = null) {
+    function updateWorkspaceLink() {
+      if (!workspaceMode) return;
+      const url = new URL(location.href);
+      url.search = operationsMode ? "" : "?view=operations";
+      url.hash = state.sha256 ? "dataset=" + state.sha256 : "";
+      const link = $("workspace-switch");
+      link.href = url.href;
+      link.textContent = operationsMode ? "返回检测器" : "录制工作台";
+      link.hidden = false;
+    }
+    function openDataset(data, filename, hash, managed = null, embedded = null) {
       const loaded = inspectDataset(data);
-      for (const [items,severity] of [[managed?.check?.errors,"error"],[managed?.check?.warnings,"warning"]]) {
-        for (const item of items || []) {
-          const affected = new Set(item.sample_ids || []);
-          const duplicates = loaded.issues.some(issue => issue.code === item.code && sameSet(issue.sample_ids,affected));
-          if (duplicates) continue;
-          loaded.issues.push({code:item.code,detail:item.detail,sample_ids:[...affected],
-            rows:loaded.rows.filter(row => affected.has(row.sample_id)).map(row => row.index),severity});
-        }
+      const report = managed?.check || embedded;
+      if (report && (!report.dataset_sha256 || report.dataset_sha256 === hash)) {
+        const entries = Array.isArray(report.findings) ? report.findings :
+          [...(report.errors || []).map(item => ({...item,severity:"error"})),
+            ...(report.warnings || []).map(item => ({...item,severity:"warning"}))];
+        const indexes = new Map();
+        for (const row of loaded.rows) addGroup(indexes,row.sample_id,row.index);
+        loaded.issues = entries.map(item => {
+          const sampleIds = Array.isArray(item.sample_ids) ? item.sample_ids : [];
+          return {...item,sample_ids:sampleIds,rows:all(sampleIds.flatMap(id => getRows(indexes,id)))};
+        });
+        loaded.check = report;
       }
-      releaseAudio();
       if (state.sha256 && workspaceMode) state.managedByHash.set(state.sha256,state.roster);
       const roster = state.managedByHash.get(hash) || Object.create(null);
       for (const [id,person] of Object.entries(managed?.roster || {})) roster[id] = {...person};
-      Object.assign(state,{report:loaded,filename,sha256:hash,detail:null,audioFiles:null,
-        audioErrors:new Map(),audit:[],reviewedUnits:new Map(),notes:new Map(),
-        roster,releasePreview:null,releasedBatch:managed?.released_batch || null});
+      Object.assign(state,{report:loaded,filename,sha256:hash,detail:null,samplePage:1,materialRows:null,focusSample:false,
+        audit:[],reviewedUnits:new Map(),notes:new Map(),profile:managed?.profile || loaded.check?.profile || null,
+        profileChoices:managed?.profiles || [],roster,releasePreview:null,releasedBatch:managed?.released_batch || null});
+      document.body.classList.add("dataset-loaded");
+      $("import-heading").textContent = filename;
+      $("import-hint").textContent = operationsMode ? "选择已质检的版本处理后续录制。"
+        : loaded.check ? (managed ? "服务端：" : "预载报告：") + (loaded.check.rule_version || "规则报告")
+          : "本机仅执行基础文本与结构检查。完整文本预警和正式验收目标需在工作台确认。";
+      $("choose-json").textContent = "切换 JSON";
       $("dataset-title").textContent = data.metadata.title;
-      $("dataset-description").textContent = data.metadata.objective + "　编号 " + data.dataset_id;
+      $("dataset-description").textContent = data.metadata.objective;
+      $("dataset-version").textContent = hash ? "版本 " + hash.slice(0,12) : "版本未计算";
+      $("dataset-version").title = hash || "";
       showReleaseState();
+      updateWorkspaceLink();
       $("workspace").hidden = false;
-      $("choose-wav").disabled = false;
-      $("wav-folder").value = "";
+      $("workspace-home").open = false;
       $("audit-save-status").hidden = true;
-      populateSelect("scene-filter",sorted(all([...loaded.byScene.keys()],Object.keys(data.config.scene_quotas || {}),
-        Object.keys(data.config.scene_label_quotas || {}),Object.keys(data.config.scene_pair_combinations || {})).filter(Boolean)),"全部");
-      populateSelect("group-filter",sorted(all([...loaded.byGroup.keys()],Object.keys(data.config.group_quotas || {})).filter(Boolean)),"全部");
-      populateSelect("speaker-filter",sorted(all(loaded.rows.map(row => row.speaker_id)).filter(Boolean)),"全部");
-      populateSelect("label-filter",all(loaded.labels,loaded.rows.map(row => row.intended_label).filter(Boolean)),"全部");
-      populateSelect("gold-filter",loaded.labels,"全部");
+      const targets = confirmedTargets() || data.config;
+      populateSelect("scene-filter",sorted(all([...loaded.byScene.keys()],Object.keys(targets.scene_quotas || {}),
+        Object.keys(targets.scene_label_quotas || {}),Object.keys(targets.scene_pair_combinations || {})).filter(Boolean)),"全部场景");
+      populateSelect("group-filter",sorted(all([...loaded.byGroup.keys()],Object.keys(targets.group_quotas || {})).filter(Boolean)),"全部分组");
+      populateSelect("speaker-filter",sorted(all(loaded.rows.map(row => row.speaker_id)).filter(Boolean)),"全部说话人");
+      populateSelect("label-filter",all(loaded.labels,loaded.rows.map(row => row.intended_label).filter(Boolean)),"全部预设");
+      if (loaded.rows.some(row => !row.intended_label)) $("label-filter").append(new Option("无朗读预设","__without_preset__"));
       resetFilters();
       restoreAudit(managed?.audit);
-      evidenceStatus();
-      showTab("overview");
-      showStatus("已导入 " + filename + "，格式版本 " + data.schema_version + "。");
+      renderAuditSummary();
+      showTab(operationsMode ? "release" : "overview");
+      showStatus("");
     }
+
     async function loadFile(file) {
       const version = ++state.load;
       showStatus("正在读取 " + file.name);
@@ -1637,40 +1894,26 @@
         showStatus("无法打开 " + file.name + "。 " + error.message + (state.report ? "\n当前页面仍显示 " + state.filename + "。" : ""),true);
       }
     }
-    function loadWavFolder(files) {
-      if (!state.report || !files.length) return;
-      state.audioFiles = new Map();
-      state.audioErrors = new Map();
-      for (const file of files) {
-        const rel = file.webkitRelativePath.split("/").slice(1).join("/");
-        const path = wavePath(rel);
-        if (path) state.audioFiles.set(path,file);
-      }
-      evidenceStatus();
-      showTab(state.tab);
-    }
     function loadPreloadedDataset() {
       const payload = $("preloaded-dataset");
       if (!payload) return;
       try {
-        const {dataset,filename,sha} = JSON.parse(payload.textContent);
+        const {dataset,filename,sha,report} = JSON.parse(payload.textContent);
         if (typeof filename !== "string" || !filename.trim() || typeof sha !== "string" || !/^[a-f0-9]{64}$/.test(sha)) {
           throw new Error("内置数据的文件名或版本无效。");
         }
-        openDataset(dataset,filename,sha);
+        openDataset(dataset,filename,sha,null,report);
       } catch (error) {
         showStatus("无法打开内置数据。 " + error.message,true);
       }
     }
 
     $("choose-json").addEventListener("click",() => $("json-file").click());
-    $("choose-wav").addEventListener("click",() => $("wav-folder").click());
     $("json-file").addEventListener("change",event => {
       const [file] = event.target.files;
       event.target.value = "";
       if (file) loadFile(file);
     });
-    $("wav-folder").addEventListener("change",event => loadWavFolder(event.target.files));
     $("dropzone").addEventListener("dragover",event => {
       event.preventDefault();
       $("dropzone").classList.add("drag");
@@ -1686,20 +1929,27 @@
     });
     window.addEventListener("dragover",event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); });
     window.addEventListener("drop",event => { if (event.dataTransfer.files.length) event.preventDefault(); });
-    for (const [index,tab] of views.entries()) {
+    for (const tab of views) $("tab-" + tab).hidden = !activeViews.includes(tab);
+    for (const [index,tab] of activeViews.entries()) {
       const link = $("tab-" + tab);
       link.addEventListener("click",() => showTab(tab));
       link.addEventListener("keydown",event => {
-        const targets = {ArrowRight:(index + 1) % views.length,ArrowLeft:(index + views.length - 1) % views.length,
-          Home:0,End:views.length - 1};
+        const targets = {ArrowRight:(index + 1) % activeViews.length,ArrowLeft:(index + activeViews.length - 1) % activeViews.length,
+          Home:0,End:activeViews.length - 1};
         if (!Object.hasOwn(targets,event.key)) return;
         event.preventDefault();
-        const next = views[targets[event.key]];
+        const next = activeViews[targets[event.key]];
         showTab(next);
         $("tab-" + next).focus();
       });
     }
     for (const id of filters) $(id).addEventListener(id === "search" ? "input" : "change",() => {
+      state.detail = null;
+      state.samplePage = 1;
+      renderSamples();
+    });
+    $("clear-sample-filters").addEventListener("click",() => {
+      resetFilters();
       state.detail = null;
       renderSamples();
     });
@@ -1707,12 +1957,18 @@
     $("download-report").addEventListener("click",downloadReport);
     if (workspaceMode) {
       $("workspace-home").hidden = false;
-      $("tab-release").hidden = false;
-      $("archive-file").addEventListener("change",resetArchivePreview);
-      $("archive-channel").addEventListener("input",resetArchivePreview);
-      $("archive-replace").addEventListener("change",updateArchiveControls);
-      $("archive-inspect").addEventListener("click",() => archiveAction(false));
-      $("archive-commit").addEventListener("click",() => archiveAction(true));
+      $("workspace-home").open = true;
+      $("batch-history").hidden = !operationsMode;
+      updateWorkspaceLink();
+      if (operationsMode) {
+        $("app-title").textContent = "语音情绪录制工作台";
+        document.querySelector("main").append($("operations-panels").content.cloneNode(true));
+        $("archive-file").addEventListener("change",resetArchivePreview);
+        $("archive-channel").addEventListener("input",resetArchivePreview);
+        $("archive-replace").addEventListener("change",updateArchiveControls);
+        $("archive-inspect").addEventListener("click",() => archiveAction(false));
+        $("archive-commit").addEventListener("click",() => archiveAction(true));
+      }
       window.addEventListener("beforeunload",event => {
         if (!pendingAudit && !state.archiveBusy && !$("audit-save-status").textContent.startsWith("正在保存")) return;
         event.preventDefault();

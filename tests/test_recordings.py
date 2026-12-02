@@ -11,7 +11,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from review.store import ReviewStore
-from workspace.recordings import import_recordings, list_revisions, revision_path
+from workspace.recordings import _PIPELINE, import_recordings, list_revisions, revision_path
 
 
 def wav(seed, channels=1):
@@ -127,6 +127,42 @@ class RecordingImportTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertEqual({item["code"] for item in report["errors"]}, {"invalid_wav", "identical_wav"})
         self.assertEqual(list_revisions(self.batch), [])
+
+    def test_approved_targets_follow_revision_without_changing_source_dataset(self):
+        source = self.batch / "dataset.json"
+        document = json.loads(source.read_bytes())
+        document["config"]["total_quota"] = 99
+        document["config"]["checkpoint"] = 2
+        raw = json.dumps(document, ensure_ascii=False).encode()
+        source.write_bytes(raw)
+        profile = _PIPELINE.inspection_rules.confirm_profile(document, {"profile_id": "custom", "targets": {
+            "total_quota": 3, "group_quotas": {"对照": 2, "中性": 1},
+            "label_quotas": {"对照": {"开心": 1, "惊讶": 1}, "中性": {"中性": 1}},
+            "pair_combinations": [["开心", "惊讶"]], "gold_quotas": {"中性": {"中性": 1}},
+            "require_pair_target_labels": True,
+        }})
+        mapping_file = self.batch / "recording-map.json"
+        mapping = json.loads(mapping_file.read_bytes())
+        mapping.update(dataset_sha256=hashlib.sha256(raw).hexdigest(), acceptance_profile=profile)
+        mapping_file.write_text(json.dumps(mapping), encoding="utf-8")
+        release = self.batch / "release.json"
+        release.write_text(json.dumps({"acceptance_profile": profile}), encoding="utf-8")
+        result = import_recordings(self.batch, self.full(), commit=True)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(source.read_bytes(), raw)
+        project = Path(result["project_dir"])
+        new = json.loads((project / "dataset.json").read_bytes())
+        self.assertEqual(new["config"]["total_quota"], 3)
+        self.assertEqual(new["config"]["gold_quotas"], {"中性": {"中性": 1}})
+        self.assertTrue(new["config"]["require_pair_target_labels"])
+        self.assertEqual(new["config"]["checkpoint"], 2)
+        self.assertEqual(json.loads((project / "recordings.json").read_bytes())["dataset_sha256"],
+                         hashlib.sha256(raw).hexdigest())
+        self.assertEqual(ReviewStore(project).checkpoint, 2)
+        release.write_text(json.dumps({"acceptance_profile": {"id": "ser170-new"}}), encoding="utf-8")
+        mismatch = import_recordings(self.batch, self.full())
+        self.assertFalse(mismatch["ok"])
+        self.assertIn("验收目标不一致", mismatch["errors"][0]["message"])
 
     def test_supplement_keeps_independent_origins_and_resets_affected_pair(self):
         first = import_recordings(self.batch, self.full(), commit=True)

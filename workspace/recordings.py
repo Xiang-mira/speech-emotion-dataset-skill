@@ -320,6 +320,17 @@ def stage_import(batch_dir, archive, stage, report, *, commit, replace, channel)
     dataset_sha = hashlib.sha256(source.read_bytes()).hexdigest()
     if mapping.get("dataset_sha256", dataset_sha) != dataset_sha:
         raise ValueError("放行 JSON 与录制任务映射的版本不一致")
+    if "acceptance_profile" in mapping:
+        profile = mapping["acceptance_profile"]
+        if (not isinstance(profile, dict) or not isinstance(profile.get("id"), str)
+                or profile["id"] not in _PIPELINE.inspection_rules.PROFILE_LABELS
+                or not isinstance(profile.get("targets"), dict) or not profile["targets"]):
+            raise ValueError("录制任务映射中的验收目标无效")
+        release = batch_dir / "release.json"
+        if release.is_file() and _PIPELINE.read_json(release).get("acceptance_profile") != profile:
+            raise ValueError("录制任务映射与放行记录的验收目标不一致")
+        # The source bytes and receipt still refer to the approved dataset fingerprint.
+        document["config"] = _PIPELINE.inspection_rules.validation_config(document, profile)
     if len(rows) != len(document["samples"]) or len(paths) != len(rows):
         raise ValueError("放行清单存在重复的样本编号或 WAV 路径")
     if not isinstance(task_ids, dict) or any(sid not in rows for sid in task_ids.values()):

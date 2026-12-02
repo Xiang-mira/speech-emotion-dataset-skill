@@ -3,7 +3,9 @@
 import argparse
 import collections
 import csv
+from functools import lru_cache
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -27,6 +29,17 @@ SKILL_ROOT = Path(__file__).resolve().parent.parent
 INSPECTOR_TEMPLATE = SKILL_ROOT / "assets" / "speech_emotion_dataset_inspector.html"
 INSPECTOR_MARKER = "<!-- PRELOADED_DATASET -->"
 INSPECTOR_PAYLOAD = '<script type="application/json" id="preloaded-dataset">'
+
+
+@lru_cache(maxsize=None)
+def load_sibling(name):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+inspection_rules = load_sibling("inspection")
 
 
 class ProjectInput(NamedTuple):
@@ -183,8 +196,11 @@ def flag(config, name, default):
     return value
 
 
-def issue(report, code, detail, ids=()):
-    report["errors"].append({"code": code, "sample_ids": list(ids), "detail": detail})
+def issue(report, code, detail, ids=(), *, scope=None):
+    item = {"code": code, "sample_ids": list(ids), "detail": detail}
+    if scope is not None:
+        item["scope"] = scope
+    report["errors"].append(item)
 
 
 def local_wav(root, audio):
@@ -214,9 +230,10 @@ def inventory(root, rows, report):
         except (ValueError, OSError, RuntimeError) as exc:
             issue(report, "invalid_audio_path", str(exc), [sid])
             continue
-        if path in paths:
-            issue(report, "shared_audio_path", row["audio"], [paths[path], sid])
-        paths[path] = sid
+        key = path.relative_to(root).as_posix().casefold()
+        if key in paths:
+            issue(report, "shared_audio_path", row["audio"], [paths[key], sid])
+        paths[key] = sid
         resolved[sid] = path
     return resolved
 
@@ -228,7 +245,8 @@ def check_quota(report, name, actual, wanted, ids=()):
         if type(target) is not int or target < 0:
             raise ValueError(f"{name}.{key}: expected a nonnegative integer")
         if actual[key] != target:
-            issue(report, "quota_mismatch", f"{name}.{key}: expected {target}, got {actual[key]}", ids)
+            issue(report, "quota_mismatch", f"{name}.{key}: expected {target}, got {actual[key]}", ids,
+                  scope=f"{name}.{key}")
 
 
 def pair_sets(rows):
@@ -264,15 +282,19 @@ def check_pair_combinations(report, key, requested, pairs, labels, ids=()):
             or any(not isinstance(label, str) or label not in labels for label in pair)
             or pair[0] == pair[1] for pair in requested)):
         raise ValueError(f"{key}: expected an array of two-label combinations")
+    pairs = list(pairs)
     observed = collections.Counter(tuple(sorted(row["intended_label"] for row in pair))
-                                   for pair in pairs)
+                                   for pair in pairs if len(pair) == 2)
     expected = collections.Counter(tuple(sorted(pair)) for pair in requested)
     if observed != expected:
+        extra = set(observed - expected)
+        affected = [row["sample_id"] for pair in pairs if
+                    tuple(sorted(row["intended_label"] for row in pair)) in extra for row in pair]
         issue(report, key.split(".")[0], f"{key}: missing: {list((expected - observed).elements())}; "
-              f"extra: {list((observed - expected).elements())}", ids)
+              f"extra: {list((observed - expected).elements())}", ids or affected, scope=key)
 
 
-def check_design(config, rows, report, enforce_scene=False):
+def check_design(config, rows, report, enforce_scene=False, *, legacy_text_checks=True):
     labels = labels_for(config)
     pairs = pair_sets(rows)
     targets, forms = collections.defaultdict(collections.Counter), collections.defaultdict(list)
@@ -313,11 +335,11 @@ def check_design(config, rows, report, enforce_scene=False):
             issue(report, "missing_pair_id", row["group"], [sid])
         if pair_groups and row["group"] not in pair_groups and row["pair_id"]:
             issue(report, "unexpected_pair_id", row["group"], [sid])
-        if forbid:
+        if legacy_text_checks and forbid:
             matches = sorted(w for w in forbidden if w.casefold() in text.casefold())
             if matches:
                 issue(report, "label_in_text", ", ".join(matches), [sid])
-        if check_quotes:
+        if legacy_text_checks and check_quotes:
             for match in QUOTED.finditer(row["cue"]):
                 word = next(w for w in match.groups() if w is not None)
                 if word not in text:
@@ -526,20 +548,20 @@ def read_inspector_payload(path):
     return json.loads(payload)
 
 
-def prepare_inspection(root, dataset_path=None, out=None):
+def prepare_inspection(root, dataset_path=None, out=None, *, profile=None):
     """Check the original bytes and generate a self-contained inspection page."""
     root = root.resolve()
     path = (dataset_path or root / "dataset.json").resolve()
     raw = path.read_bytes()
     project = load_project(root, path, raw=raw)
-    report = plan_report(project, root, "inspect")
+    digest = hashlib.sha256(raw).hexdigest()
+    report = plan_report(project, root, "inspect", profile=profile, digest=digest)
     destination = output_path(out or root / "dataset.inspector.html", project, root,
                               {INSPECTOR_TEMPLATE}, ".html")
     html = INSPECTOR_TEMPLATE.read_text(encoding="utf-8")
     if html.count(INSPECTOR_MARKER) != 1:
         raise ValueError("检查页模板缺少唯一的数据位置")
-    payload = {"filename": path.name, "sha": hashlib.sha256(raw).hexdigest(),
-               "dataset": project.document}
+    payload = {"filename": path.name, "sha": digest, "dataset": project.document, "report": report}
     # HTML parses script element contents as raw text, even for application/json.
     data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     escaped = data.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
@@ -684,14 +706,87 @@ def recording_list(args, project, root, report):
     report.update(exported=len(rows), output=str(destination), sha256=digest)
 
 
-def plan_report(project, root, command):
+def check_recording_design(config, rows, report, profile):
+    new = set(strings(config, "new_recording_groups"))
+    existing = set(strings(config, "existing_recording_groups"))
+    sources = collections.defaultdict(list)
+    for row in rows:
+        sample_id, group = row["sample_id"], row["group"]
+        if (new or existing or profile) and group not in new | existing:
+            issue(report, "undeclared_group", f"「{group}」未声明为新录或存量分组。", [sample_id], scope=group)
+        if group in existing:
+            if source := row.get("source_id", "").strip():
+                sources[source].append(sample_id)
+        else:
+            if group not in new and not row["intended_label"].strip():
+                issue(report, "missing_preset", "新录任务未填写朗读预设。", [sample_id])
+            if not row["cue"].strip():
+                issue(report, "missing_cue", "新录任务未填写表演提示。", [sample_id])
+            if not row["speaker_id"].strip():
+                issue(report, "missing_speaker", "新录任务未分配说话人。", [sample_id])
+    for source, sample_ids in sources.items():
+        if len(sample_ids) > 1:
+            issue(report, "duplicate_source", f"存量来源「{source}」重复使用。", sample_ids, scope=source)
+
+
+def canonical_inspection(root, document, digest=None, profile=None):
+    config = inspection_rules.validation_config(document, profile)
+    rows = document["samples"]
+    report = {"rule_version": inspection_rules.RULE_VERSION, "dataset_sha256": digest,
+              "profile": profile, "records": len(rows), "errors": [], "warnings": [], "information": [],
+              "stage": "annotated" if "annotations" in document else "draft"}
+    inventory(root.resolve(), rows, report)
+    try:
+        if profile and set(labels_for(document["config"])) != set(labels_for(config)):
+            issue(report, "profile_labels", "导入标签集合与已确认验收目标不一致。")
+        if profile:
+            declared = document["config"]
+            for field, opposite in (("new_recording_groups", "existing_recording_groups"),
+                                    ("existing_recording_groups", "new_recording_groups")):
+                conflicting = set(strings(declared, field)) & set(strings(config, opposite))
+                if conflicting:
+                    issue(report, "profile_source", "下列分组的录音来源与已确认目标相反：" + "、".join(sorted(conflicting)),
+                          [row["sample_id"] for row in rows if row["group"] in conflicting], scope=field)
+        check_design(config, rows, report, enforce_scene=True, legacy_text_checks=False)
+        check_recording_design(config, rows, report, profile)
+        text_module = load_sibling("text_quality")
+        for item in text_module.text_findings(rows, config):
+            report["warnings" if item.get("severity") == "warning" else "errors"].append(item)
+        if flag(config, "check_cue_quotes", True):
+            for row in rows:
+                for match in QUOTED.finditer(row["cue"]):
+                    reference = next(word for word in match.groups() if word is not None)
+                    if reference not in row["text"]:
+                        report["warnings"].append({"code": "cue_word_missing", "sample_ids": [row["sample_id"]],
+                                                   "detail": f"提示中的「{reference}」未出现在台词中，请核对。"})
+        inspection_rules.collect_risks(rows, normalized_text, report)
+    except (OSError, ValueError, RuntimeError) as exc:
+        issue(report, "input_error", str(exc))
+    if not profile:
+        report["information"].append({"code": "target_unconfirmed", "sample_ids": [],
+                                      "detail": "文件结构可以检查，正式验收目标待负责人确认。"})
+    categories = ("structure", "quota", "text", "pair", "cue")
+    report["checked"] = {key: ("unconfirmed" if key == "quota" and not profile else "checked")
+                         for key in categories}
+    quota_mismatch = any(item["code"] in {
+        "quota_mismatch", "profile_labels", "profile_source", "undeclared_group",
+        "pair_combinations", "scene_pair_combinations",
+    } for item in report["errors"])
+    report["target_status"] = ("unconfirmed" if not profile else "mismatch" if quota_mismatch else "matched")
+    report["metrics"] = inspection_rules.metrics_for(document, pair_sets(rows), report, config, normalized_text)
+    return inspection_rules.refresh_findings(report)
+
+
+def plan_report(project, root, command, *, profile=None, digest=None):
+    if project.document is not None:
+        digest = digest or hashlib.sha256(project.path.read_bytes()).hexdigest()
+        report = canonical_inspection(root, project.document, digest, profile)
+        return {"command": command, **report}
     report = {"command": command, "errors": []}
     labels_for(project.config)
     report["records"] = len(project.rows)
-    resolved = inventory(root, project.rows, report)
+    inventory(root, project.rows, report)
     check_design(project.config, project.rows, report, enforce_scene=project.document is not None)
-    if project.document is not None and "annotations" in project.document:
-        validate_annotations(project.config, project.rows, resolved, project.document["annotations"], report)
     return report
 
 
@@ -702,6 +797,9 @@ def main(argv=None):
         command = sub.add_parser(name)
         command.add_argument("--project", required=True, type=Path)
         command.add_argument("--dataset", type=Path, help="override the project's dataset.json")
+        if name in ("check", "inspect"):
+            command.add_argument("--acceptance-profile", choices=inspection_rules.PROFILE_LABELS,
+                                 help="explicitly verify a known target or the complete declared custom target")
         if name == "export":
             command.add_argument("--final", type=Path)
             for param in ("profile", "out"):
@@ -719,25 +817,34 @@ def main(argv=None):
     try:
         root = args.project.resolve()
         if args.command == "inspect":
-            runner = None if args.offline else workspace_runner()
+            runner = None if args.offline or args.acceptance_profile else workspace_runner()
             if runner is not None:
                 command = [sys.executable, "-B", str(runner), "inspect", "--project", str(root)]
                 for key, path in (("--dataset", args.dataset), ("--out", args.out)):
                     if path is not None:
                         command.extend((key, str(path.resolve())))
                 return subprocess.run(command, check=False).returncode
-            report, _ = prepare_inspection(root, args.dataset, args.out)
+            profile = (inspection_rules.confirm_profile(read_dataset(args.dataset or root / "dataset.json"),
+                                                        {"profile_id": args.acceptance_profile})
+                       if args.acceptance_profile else None)
+            report, _ = prepare_inspection(root, args.dataset, args.out, profile=profile)
         else:
             required = PLAN_FIELDS if args.command in ("check", "recording-list") else ("sample_id", "audio")
             project = load_project(root, args.dataset, required)
             if args.command == "check":
-                report = plan_report(project, root, "check")
+                profile = None
+                if args.acceptance_profile:
+                    if project.document is None:
+                        raise ValueError("验收目标只支持数据集 JSON")
+                    profile = inspection_rules.confirm_profile(project.document, {"profile_id": args.acceptance_profile})
+                report = plan_report(project, root, "check", profile=profile)
             else:
                 labels_for(project.config)
                 report["records"] = len(project.rows)
                 resolved = inventory(root, project.rows, report)
                 if project.document is not None or args.command == "recording-list":
-                    check_design(project.config, project.rows, report, enforce_scene=project.document is not None)
+                    check_design(project.config, project.rows, report, enforce_scene=project.document is not None,
+                                 legacy_text_checks=project.document is None)
                 if args.command in ("audio", "export", "finalize"):
                     check_audio(root, resolved, report)
                 if args.command == "audio" and project.document is not None and "annotations" in project.document:

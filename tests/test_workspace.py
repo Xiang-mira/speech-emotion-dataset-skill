@@ -12,6 +12,7 @@ from workspace.xlsx import SHEET_NS
 
 
 FIXTURE = Path(__file__).resolve().parents[1] / "examples" / "home-recording-list" / "dataset.json"
+PUBLIC_170 = FIXTURE.parents[1] / "public-170" / "dataset.json"
 NS = {"x": SHEET_NS}
 HEADERS = ["样本编号", "采集类型", "录制人", "性别", "录制文本", "语气要求", "表演提示", "人员编号"]
 ROSTER = {"SPK01": {"name": "测试人员", "gender": "女"}}
@@ -51,6 +52,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_history_reopens_review_and_keeps_five_exact_versions(self):
         raw = FIXTURE.read_bytes()
         first = self.store.import_dataset(raw, "录制.json")
+        first = self.store.confirm_profile(first["sha"], {"profile_id": "custom"})
         saved = self.store.save_audit(first["sha"], {"seed": "固定种子", "notes": passing_notes(first)})
         self.assertEqual(saved["status"], "passed")
         self.assertEqual(saved["audit"]["seed"], "固定种子")
@@ -78,6 +80,7 @@ class WorkspaceTests(unittest.TestCase):
         sha = saved["sha"]
         self.assertEqual(set(saved["audit"]["unit_ids"]), {"sample:0001", "sample:K01", "pair:P01", "pair:P02"})
         self.assertFalse(self.store.preview(sha, ROSTER)["ready"])
+        self.store.confirm_profile(sha, {"profile_id": "custom"})
         with self.assertRaisesRegex(ValueError, "待完成人工核对"):
             self.store.release(sha, ROSTER)
         self.store.save_audit(sha, {"notes": passing_notes(saved)})
@@ -96,6 +99,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual((release / "dataset.json").read_bytes(), encode(draft))
         self.assertEqual((release / "recording-list.xlsx").read_bytes(), data)
         recording_map = json.loads((release / "recording-map.json").read_bytes())
+        self.assertEqual(recording_map["acceptance_profile"], self.store.get_dataset(sha)["profile"])
         self.assertEqual(recording_map["task_ids"]["0001"], "0001")
         self.assertEqual(recording_map["recording_rows"][1]["pair_id"], "P01")
         workbook, sheet, styles, rows = table(data)
@@ -123,11 +127,13 @@ class WorkspaceTests(unittest.TestCase):
         config = draft["config"]
         config["existing_recording_groups"] = ["存量ASR"]
         config["total_quota"] += 1
+        config["group_quotas"]["存量ASR"] = 1
         config["scene_quotas"]["灯光状态"] += 1
         draft["samples"].append(dict(draft["samples"][0], sample_id="OLD01", audio="audio/OLD01.wav",
                                      group="存量ASR", intended_label="", cue="", source_id="source01",
                                      text="楼道最里面还有一道门。"))
         record = self.store.import_dataset(encode(draft), "draft.json")
+        record = self.store.confirm_profile(record["sha"], {"profile_id": "custom"})
         prepared = self.store.save_audit(record["sha"], {"notes": passing_notes(record)})
         self.assertEqual(prepared["status"], "passed")
         batch_id, data = self.store.release(record["sha"], ROSTER)
@@ -145,9 +151,34 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(self.store.preview(record["sha"], ROSTER)["ready"])
         self.assertEqual(self.store.list_batches(), [])
 
+    def test_structure_only_never_passes_formal_170_targets(self):
+        public = json.loads(PUBLIC_170.read_bytes())
+        small = {**public, "config": {"labels": public["config"]["labels"]},
+                 "samples": public["samples"][:1]}
+        record = self.store.import_dataset(encode(small), "truncated.json")
+        self.assertEqual(record["check"]["target_status"], "unconfirmed")
+        self.store.save_audit(record["sha"], {"notes": passing_notes(record)})
+        self.assertFalse(self.store.preview(record["sha"], ROSTER)["ready"])
+        checked = self.store.confirm_profile(record["sha"], {"profile_id": "ser170-demo"})
+        self.assertEqual(checked["check"]["target_status"], "mismatch")
+        self.assertTrue(checked["check"]["errors"])
+        self.assertFalse(self.store.preview(record["sha"], ROSTER)["ready"])
+
+    def test_public_demo_profile_confirms_counts_and_survives_reimport(self):
+        content = PUBLIC_170.read_bytes()
+        record = self.store.import_dataset(content, "public-170.json")
+        approved = self.store.confirm_profile(record["sha"], {"profile_id": "ser170-demo"})
+        self.assertEqual(approved["check"]["target_status"], "matched")
+        self.assertFalse(approved["check"]["errors"])
+        self.assertEqual((approved["check"]["records"], approved["check"]["unique_texts"],
+                          approved["check"]["pairs"]), (170, 155, 15))
+        reopened = self.store.import_dataset(content, "same.json")
+        self.assertEqual(reopened["profile"], approved["profile"])
+
     def test_revision_rechecks_entire_changed_pair_and_keeps_unchanged_notes(self):
         draft = fixture()
         initial = self.store.import_dataset(encode(draft), "draft.json")
+        initial = self.store.confirm_profile(initial["sha"], {"profile_id": "custom"})
         self.store.save_audit(initial["sha"], {"notes": passing_notes(initial)})
         self.store.release(initial["sha"], ROSTER)
         draft["samples"][1]["cue"] = "用轻快的声音招呼家人。"
@@ -159,6 +190,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(revised["audit"]["notes"]["pair:P02"]["contrast"], "pass")
         event = next(row for row in revised["check"]["warnings"] if row["code"] == "revision_needs_review")
         self.assertEqual(event["sample_ids"], ["L02A", "L02B"])
+        self.store.confirm_profile(revised["sha"], {"profile_id": "custom"})
         preview = self.store.preview(revised["sha"], ROSTER)
         self.assertFalse(preview["ready"])
         self.assertEqual(preview["errors"], ["待完成人工核对：pair:P01"])
@@ -187,9 +219,13 @@ class WorkspaceTests(unittest.TestCase):
         draft = {"schema_version": 1, "dataset_id": "synthetic-170", "metadata": {"title": "构造测试",
                  "objective": "校验八列录制清单的较大批次"}, "config": {"labels": [*labels, "中性"],
                  "total_quota": 170, "group_quotas": {"对照": 30, "单句": 140},
+                 "label_quotas": {"单句": {label: 20 for label in (*labels, "中性")},
+                                  "对照": dict.fromkeys(labels, 5)},
+                 "new_recording_groups": ["单句", "对照"],
                  "pair_groups": ["对照"]}, "samples": rows}
         record = self.store.import_dataset(encode(draft), "synthetic.json")
         self.assertTrue(record["check"]["ok"])
+        record = self.store.confirm_profile(record["sha"], {"profile_id": "custom"})
         self.store.save_audit(record["sha"], {"notes": passing_notes(record)})
         _, book = self.store.release(record["sha"], ROSTER)
         _, sheet, _, actual = table(book)
