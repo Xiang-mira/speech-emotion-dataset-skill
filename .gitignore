@@ -4,6 +4,7 @@ __pycache__/
 .runtime/
 work/
 workspace.local
+workspace.remote.json
 dataset.inspector.html
 .venv/
 *.wav

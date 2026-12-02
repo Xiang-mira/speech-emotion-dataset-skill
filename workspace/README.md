@@ -20,6 +20,30 @@ py -3 run.py inspect --project my-project
 
 如果 Skill 单独安装在项目中，在其目录内新建 `workspace.local` 文本文件，只写一行完整仓库的绝对路径。需要使用生成时的自动登记时，Skill 会在这台电脑调用该仓库的工作台。没有配置完整仓库，或本地工作台暂不可用时，可以直接打开独立 HTML。
 
+## 服务器自动同步
+
+浏览器可在团队检测器导入本地生成的 `dataset.json`。需要保留生成后的自动同步时，在本机完整仓库的 `run.py` 旁配置一个 `workspace.remote.json`。其中的地址和路径由部署负责人提供，SSH 别名须可通过本机已有账号和密钥登录。
+
+```json
+{
+  "ssh_host": "team-workspace",
+  "repository": "/home/owner/speech-emotion-dataset/app",
+  "storage": "/home/owner/speech-emotion-dataset/state",
+  "origin": "https://review.example.org",
+  "admin_port": 8767
+}
+```
+
+Skill 生成独立的 JSON 和离线检测页，再通过 SSH 将该 JSON 登记到服务器。打开 Skill 返回的链接可直接进入本批。仅负责听审的成员使用管理员分发的角色链接。私有配置仅在本机保存。
+
+服务端使用受信任的 HTTPS 代理，将 `/review/` 转发到环回听审端口，其他请求转发到环回工作台端口。代理先核验外部 Host，再将部署配置的 Host 与原始路径传给后端。生成并保护管理员凭据文件。代理日志不记录角色链接的查询参数。
+
+```sh
+python3 run.py workspace --storage /home/owner/speech-emotion-dataset/state \
+  --workspace-url https://review.example.org --review-url https://review.example.org \
+  --admin-secret-file /home/owner/speech-emotion-dataset/admin-secret
+```
+
 ## 录前质检
 
 1. 导入 Skill 生成的 `dataset.json`。首页保留最近五个成功导入的版本。重复导入相同内容时置顶。重新打开当前版本可以继续抽检。

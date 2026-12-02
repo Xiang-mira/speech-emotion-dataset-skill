@@ -46,7 +46,9 @@ def main():
     review = commands.add_parser("review", help="打开自己的项目目录")
     review.add_argument("--project", required=True, type=Path)
     workspace = commands.add_parser("workspace", help="打开数据质检、XLSX 导出与 ZIP 听审工作台")
-    inspect = commands.add_parser("inspect", help="检查 JSON、生成自带数据的检查页并同步本地工作台")
+    workspace.add_argument("--workspace-url", help="服务器反向代理的 HTTPS 根地址")
+    workspace.add_argument("--admin-secret-file", type=Path, help="服务器检测器登录密钥文件")
+    inspect = commands.add_parser("inspect", help="检查 JSON、生成自带数据的检查页并同步已配置的工作台")
     inspect.add_argument("--project", required=True, type=Path)
     inspect.add_argument("--dataset", type=Path, help="指定项目目录以外的 JSON 文件")
     inspect.add_argument("--out", type=Path, help="指定独立检查页的输出路径")
@@ -57,23 +59,42 @@ def main():
         command.add_argument("--review-url", help="团队内网反向代理的 HTTPS 根地址")
     for command in (demo, review):
         command.add_argument("--port", type=int, default=8765)
+    remote = commands.add_parser("remote-inspect", help="在部署服务器上从标准输入导入 JSON")
+    remote.add_argument("--storage", type=Path, required=True)
+    remote.add_argument("--port", type=int, default=8767)
+    remote.add_argument("--workspace-url", required=True)
+    remote.add_argument("--filename", required=True)
     args = parser.parse_args()
     try:
         if args.command == "workspace":
             from workspace.server import serve
 
-            serve(args.storage.resolve(), args.port, args.review_port, args.review_url)
+            serve(args.storage.resolve(), args.port, args.review_port, args.review_url,
+                  workspace_origin=args.workspace_url, admin_secret_file=args.admin_secret_file)
+            return 0
+        if args.command == "remote-inspect":
+            from workspace.remote import import_on_host
+            from workspace.store import MAX_DATASET_BYTES
+
+            raw = sys.stdin.buffer.read(MAX_DATASET_BYTES + 1)
+            report = import_on_host(raw, args.filename, args.storage, args.port, args.workspace_url)
+            print(json.dumps(report, ensure_ascii=False))
             return 0
         if args.command == "inspect":
             from workspace.handoff import import_for_inspection
+            from workspace.remote import CONFIG_NAME, import_remote
             from workspace.store import pipeline
 
             report, raw = pipeline.prepare_inspection(args.project, args.dataset, args.out)
+            source = Path(report["dataset"])
+            config = ROOT / CONFIG_NAME
             try:
-                report["workspace"] = import_for_inspection(
-                    Path(report["dataset"]), args.storage.resolve(), args.port,
-                    args.review_port, args.review_url, raw=raw
-                )
+                if config.exists():
+                    report["workspace"] = import_remote(raw, source.name, config)
+                else:
+                    report["workspace"] = import_for_inspection(
+                        source, args.storage.resolve(), args.port, args.review_port, args.review_url, raw=raw
+                    )
             except (OSError, ValueError, RuntimeError) as error:
                 report["workspace"] = {"url": None, "reason": str(error)}
             print(json.dumps(report, ensure_ascii=False, indent=2))

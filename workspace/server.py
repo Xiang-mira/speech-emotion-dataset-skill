@@ -1,8 +1,10 @@
 """Local recording workspace and a separate, role-only review listener."""
 
 from contextlib import ExitStack
+import base64
 import csv
 import hashlib
+import hmac
 from http.cookies import SimpleCookie
 from http.server import ThreadingHTTPServer
 import ipaddress
@@ -38,13 +40,59 @@ DELIVERY_FILES = (
     "dataset.final.json", "manifest.jsonl", "final.csv", "audit.csv",
     "speaker-roster.csv", "audio-evidence.json", "delivery.zip",
 )
+DATASET_SHA = re.compile(r"[0-9a-f]{64}")
+LOGIN_SCRIPT = """const dataset = new URLSearchParams(location.hash.slice(1)).get("dataset");
+if (/^[0-9a-f]{64}$/.test(dataset || "")) document.querySelector("[name=dataset]").value = dataset;"""
+REVIEW_LANDING_SCRIPT = """const form = document.querySelector("form");
+form.addEventListener("submit", event => {
+    event.preventDefault();
+    try {
+        const link = new URL(document.getElementById("invitation").value.trim());
+        if (link.origin !== location.origin || link.username || link.password ||
+            !/^\\/review\\/[a-zA-Z0-9_-]{1,80}\\/[a-zA-Z0-9_-]{1,80}\\/$/.test(link.pathname) ||
+            !link.searchParams.get("key")) throw new Error();
+        location.assign(link.href);
+    } catch {
+        document.getElementById("invitation-error").textContent = "请粘贴本站发给你的完整听审链接。";
+    }
+});"""
+REVIEW_LANDING = """<p>每个批次会为听审人分别生成邀请入口。可直接打开领取的个人链接，也可在此粘贴完整链接。</p>
+<form action="/review/">
+<label for="invitation">个人听审链接</label>
+<input id="invitation" type="url" required autocomplete="off" spellcheck="false">
+<button type="submit">打开听审</button>
+</form>
+<p id="invitation-error" role="alert" class="error"></p>"""
+
+
+def entry_page(title, body, script):
+    html = f"""<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+body {{background:#f0f6f2;color:#173c2e;font:1rem/1.6 system-ui,sans-serif;margin:0;padding:3rem 1rem}}
+main {{margin:auto;max-width:32rem;padding:1.5rem;background:#fff;border:1px solid #abc4b4;border-radius:1rem}}
+h1 {{font-size:1.55rem;margin:0}} label {{display:block;font-weight:600}}
+input,button {{box-sizing:border-box;font:inherit;padding:.55rem .75rem;border:1px solid #729886;border-radius:.45rem}}
+input:not([type=hidden]) {{width:100%;margin:.25rem 0 1rem}}
+button {{background:#205a44;color:#fff;cursor:pointer}} .error {{color:#962727}}
+</style>
+<main><h1>{title}</h1>{body}</main><script>{script}</script>
+</html>"""
+    script_hash = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode("ascii")
+    csp = (f"default-src 'none'; script-src 'sha256-{script_hash}'; style-src 'unsafe-inline'; "
+           "form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+    return html.encode(), (("Content-Security-Policy", csp),)
 
 
 class Workspace:
-    def __init__(self, directory, review_origin=None):
+    def __init__(self, directory, review_origin=None, origin=None, admin_secret=None):
         self.store = WorkspaceStore(directory)
         self.review_origin = review_origin
-        self.admin_token = secrets.token_urlsafe(32)
+        self.origin = origin
+        self.admin_token = admin_secret or secrets.token_urlsafe(32)
+        self.session_token = (hmac.digest(admin_secret.encode("ascii"), b"speech-workspace-browser", "sha256").hex()
+                              if admin_secret is not None else self.admin_token)
         self.runtime_secret = secrets.token_hex(32)
         self.reviews = {}
         self.lock = threading.RLock()
@@ -226,23 +274,63 @@ class ServiceHandler(Handler):
 
 
 class AdminHandler(ServiceHandler):
-    def login(self, location):
+    def login(self, location, secure=False):
+        cookie = f"workspace_access={self.workspace.session_token}; Path=/; HttpOnly; SameSite=Strict"
+        if secure:
+            cookie += "; Secure"
         self.respond(303, extra=(
-            ("Set-Cookie", f"workspace_access={self.workspace.admin_token}; Path=/; HttpOnly; SameSite=Strict"),
+            ("Set-Cookie", cookie),
             ("Location", location),
         ))
 
-    def route(self):
+    def show_login(self, status=200, dataset=""):
+        error = '<p role="alert" class="error">凭据无效，请重试。</p>' if status == 401 else ""
+        form = f"""<p>上传和核验数据集前，请使用管理员凭据登录。</p>{error}
+<form action="/login" method="post">
+<label for="password">管理员凭据</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required>
+<input type="hidden" name="dataset" value="{dataset}">
+<button type="submit">进入检测器</button>
+</form>"""
+        page, headers = entry_page("语音情绪评测集检测器", form, LOGIN_SCRIPT)
+        self.respond(status, page, "text/html; charset=utf-8", headers)
+
+    def password_login(self):
+        if self.headers.get_content_type() != "application/x-www-form-urlencoded":
+            raise ReviewError("请使用管理入口的登录表单", 415)
+        try:
+            fields = parse_qs(self.rfile.read(self.length(4096)).decode("ascii"),
+                              keep_blank_values=True, strict_parsing=True, max_num_fields=2)
+        except (UnicodeError, ValueError):
+            raise ReviewError("登录表单格式无效", 400) from None
+        supplied = fields.get("password", [""])[0]
+        dataset = fields.get("dataset", [""])[0]
+        if not DATASET_SHA.fullmatch(dataset):
+            dataset = ""
+        if not supplied.isascii() or not secrets.compare_digest(supplied, self.workspace.admin_token):
+            return self.show_login(401, dataset)
+        self.login(f"/#dataset={dataset}" if dataset else "/", secure=True)
+
+    def request_origin(self):
         port = self.server.server_address[1]
-        host = self.headers.get("Host", "").lower()
-        if not ipaddress.ip_address(self.client_address[0]).is_loopback or host not in {
-            f"127.0.0.1:{port}", f"localhost:{port}",
-        }:
-            raise ReviewError("管理工作台仅在本机使用", 403)
+        hosts = self.headers.get_all("Host", [])
+        if len(hosts) != 1 or not ipaddress.ip_address(self.client_address[0]).is_loopback:
+            raise ReviewError("管理工作台地址无效", 403)
+        host = hosts[0].lower()
+        if self.workspace.origin and host == urlsplit(self.workspace.origin).netloc:
+            return self.workspace.origin, True
+        if host in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+            return f"http://{host}", False
+        raise ReviewError("管理工作台地址无效", 403)
+
+    def route(self):
+        origin, secure = self.request_origin()
         path = urlsplit(self.path)
         args = parse_qs(path.query)
         if self.command in ("GET", "HEAD"):
             if path.path == PROOF_PATH:
+                if secure:
+                    raise ReviewError("地址不存在", 404)
                 nonce = args.get("nonce", [""])[0]
                 if not re.fullmatch(r"[0-9a-f]{32}", nonce):
                     raise ReviewError("本机工作台验证请求无效", 400)
@@ -253,20 +341,30 @@ class AdminHandler(ServiceHandler):
                 sha = verify_ticket(self.workspace.runtime_secret, args["open"][0])
                 if sha is None:
                     raise ReviewError("这个检测入口已失效，请从本机工作台打开，或使用独立检测页", 401)
-                self.login(f"/#dataset={sha}")
+                self.login(f"/#dataset={sha}", secure)
                 return None, None
             if path.path == "/" and "key" in args:
-                if not secrets.compare_digest(args["key"][0], self.workspace.admin_token):
+                key = args["key"][0]
+                if secure or not key.isascii() or not secrets.compare_digest(key, self.workspace.admin_token):
                     raise ReviewError("管理入口无效", 401)
                 self.login("/")
                 return None, None
+        if self.command == "POST":
+            origins = self.headers.get_all("Origin", [] if secure else [origin])
+            if origins != [origin]:
+                raise ReviewError("仅接受工作台页面提交", 403)
+            if secure and path.path == "/login":
+                self.password_login()
+                return None, None
+            if self.headers.get("X-Workspace-Action") != "1":
+                raise ReviewError("仅接受工作台页面提交", 403)
         cookies = SimpleCookie(self.headers.get("Cookie", ""))
         key = cookies.get("workspace_access")
-        if not key or not secrets.compare_digest(key.value, self.workspace.admin_token):
+        if not key or not key.value.isascii() or not secrets.compare_digest(key.value, self.workspace.session_token):
+            if secure and self.command in ("GET", "HEAD") and path.path == "/":
+                self.show_login()
+                return None, None
             raise ReviewError("请使用启动终端提供的管理工作台入口", 401)
-        if self.command == "POST" and (self.headers.get("X-Workspace-Action") != "1" or
-                self.headers.get("Origin", f"http://{host}") != f"http://{host}"):
-            raise ReviewError("仅接受工作台页面提交", 403)
         return path.path, args
 
     def read(self):
@@ -297,6 +395,8 @@ class AdminHandler(ServiceHandler):
 
     def write(self):
         route, args = self.route()
+        if route is None:
+            return
         parts = route[len(API) + 1:].split("/") if route.startswith(API + "/") else []
         store = self.workspace.store
         if parts == ["datasets"]:
@@ -353,7 +453,15 @@ class RoleHandler(ServiceHandler):
         return self.workspace.review(self.batch, self.revision)
 
     def dispatch(self, operation):
+        origin = self.workspace.review_origin
+        if origin and origin.startswith("https://") and (
+                [host.lower() for host in self.headers.get_all("Host", [])] != [urlsplit(origin).netloc] or
+                (self.command == "POST" and self.headers.get_all("Origin", []) != [origin])):
+            return self.json({"error": "听审地址或提交来源无效"}, 403)
         original = urlsplit(self.path)
+        if self.command in ("GET", "HEAD") and original.path == "/review/":
+            page, headers = entry_page("语音情绪双人听审", REVIEW_LANDING, REVIEW_LANDING_SCRIPT)
+            return self.respond(200, page, "text/html; charset=utf-8", headers)
         match = REVIEW_ROUTE.fullmatch(original.path)
         if not match:
             return self.json({"error": "听审地址不存在"}, 404)
@@ -374,14 +482,37 @@ class RoleHandler(ServiceHandler):
         return super().respond(status, data, mime, [(name, attribute(name, value)) for name, value in extra])
 
 
-def serve(directory, port, review_port, review_origin=None):
-    if review_origin:
-        url = urlsplit(review_origin)
-        if (url.scheme != "https" or not url.hostname or url.path not in ("", "/")
-                or url.query or url.fragment or url.username is not None or url.password is not None):
-            raise ValueError("对外听审地址应为受控 HTTPS 站点的根地址")
-        review_origin = f"https://{url.netloc}"
-    workspace = Workspace(directory, review_origin)
+def https_origin(value, label):
+    if not value:
+        return None
+    url = urlsplit(value)
+    # Reading the port validates its syntax and range.
+    port = url.port
+    if (url.scheme != "https" or not url.hostname or url.path not in ("", "/")
+            or url.query or url.fragment or url.username is not None or url.password is not None
+            or url.netloc.endswith(":") or any(character.isspace() for character in value)):
+        raise ValueError(f"对外{label}地址应为受控 HTTPS 站点的根地址")
+    if port == 443:
+        return f"https://{url.netloc.rsplit(':', 1)[0].lower()}"
+    return f"https://{url.netloc.lower()}"
+
+
+def read_admin_secret(path):
+    with Path(path).open(encoding="ascii") as stream:
+        contents = stream.read(257)
+    secret = contents.strip()
+    if len(contents) > 256 or not re.fullmatch(r"[a-zA-Z0-9_-]{32,128}", secret):
+        raise ValueError("管理员凭据文件须包含一行 32 至 128 字符的随机凭据")
+    return secret
+
+
+def serve(directory, port, review_port, review_origin=None, workspace_origin=None, admin_secret_file=None):
+    workspace_origin = https_origin(workspace_origin, "工作台")
+    review_origin = https_origin(review_origin, "听审") or workspace_origin
+    if workspace_origin and not admin_secret_file:
+        raise ValueError("部署 HTTPS 工作台需要独立的管理员凭据文件")
+    admin_secret = read_admin_secret(admin_secret_file) if admin_secret_file else None
+    workspace = Workspace(directory, review_origin, workspace_origin, admin_secret)
     with ExitStack() as cleanup:
         admin = cleanup.enter_context(ThreadingHTTPServer(("127.0.0.1", port), AdminHandler))
         reviewer = cleanup.enter_context(ThreadingHTTPServer(("127.0.0.1", review_port), RoleHandler))
@@ -393,8 +524,11 @@ def serve(directory, port, review_port, review_origin=None):
         cleanup.callback(runtime.unlink, missing_ok=True)
         worker = threading.Thread(target=reviewer.serve_forever, daemon=True)
         worker.start()
-        print(f"管理工作台 http://127.0.0.1:{admin.server_address[1]}/?key={workspace.admin_token}", flush=True)
-        print(f"听审入口 {workspace.review_origin}（本机监听 127.0.0.1:{review_port}）", flush=True)
+        if workspace_origin:
+            print(f"管理工作台 {workspace_origin}/", flush=True)
+        else:
+            print(f"管理工作台 http://127.0.0.1:{admin.server_address[1]}/?key={workspace.admin_token}", flush=True)
+        print(f"听审入口 {workspace.review_origin}/review/（本机监听 127.0.0.1:{review_port}）", flush=True)
         try:
             admin.serve_forever()
         except KeyboardInterrupt:
