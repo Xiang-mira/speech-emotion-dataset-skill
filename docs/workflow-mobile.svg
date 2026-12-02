@@ -1,59 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="390" height="745" viewBox="0 0 390 745" role="img" aria-labelledby="title desc" lang="zh-CN">
-  <title id="title">语音情绪评测集工作流程</title>
-  <desc id="desc">生成待录 JSON，完成录前质检后导出 XLSX。录制平台回传 WAV ZIP，按编号归位后由两人独立听审。复核分歧并交付定稿和音频。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="777" viewBox="0 0 390 777" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">语音情绪评测集工作流</title>
+  <desc id="desc">Skill 同时交付数据 JSON 和预载检查页。已关联工作台时自动登记当前版本。检测器质检放行后导出新录任务 XLSX，人工上传 ASR 录制平台。工作台导入 WAV ZIP 并分配两个独立听审入口。分歧复核后交付原始 WAV、人工定稿和审计记录，按需导出评分清单。</desc>
   <style>
-    text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; fill: #193c30; }
-    .stage { font-size: 14px; font-weight: 600; fill: #267453; }
-    .material, .result { font-size: 18px; font-weight: 600; }
-    .action { font-size: 16px; }
-    .file { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 13px; fill: #35594a; }
-    .handoff { font-size: 14px; fill: #456555; }
-    .card { fill: #f7faf8; stroke: #cbdcd2; }
-    .output { fill: #e1f1e6; }
-    .arrow { fill: none; stroke: #648875; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #153b2c; }
+    .title { font-size: 24px; font-weight: 700; }
+    .stage { font-size: 18px; font-weight: 700; }
+    .body, .output-note { font-size: 14px; fill: #315a48; }
+    .output-title { font-size: 14px; font-weight: 700; }
+    .file { font-family: Consolas, "Liberation Mono", monospace; font-size: 14px; font-weight: 600; }
+    .sequence { font-family: Consolas, "Liberation Mono", monospace; font-size: 13px; font-weight: 700; fill: #fff; }
+    .card { fill: #fff; stroke: #c9dbd0; }
+    .output { fill: #e7f3ea; }
+    .rail { fill: none; stroke: #65917c; stroke-width: 2; stroke-linecap: round; }
   </style>
   <defs>
-    <g id="handoff-arrow" class="arrow"><path d="M0 0v18m-5-6 5 6 5-6"/></g>
-    <g id="steps" class="arrow"><path d="M0 0v61m-4-5 4 5 4-5"/></g>
+    <g id="step"><circle r="13.5" fill="#1f5640"/></g>
+    <rect id="card" class="card" x="48" width="325" height="134" rx="11"/>
+    <rect id="output" class="output" x="62" width="297" height="48" rx="7"/>
   </defs>
-  <rect width="390" height="745" rx="10" fill="#fff"/>
-  <g transform="translate(8 7)" aria-label="录前质检">
-    <rect class="card" width="374" height="223" rx="12"/>
-    <text class="stage" x="18" y="25">录前质检</text>
-    <text class="material" x="18" y="53">一句业务需求</text>
-    <use href="#steps" x="24" y="72"/>
-    <text class="action" x="41" y="83">生成待录 JSON 与录制文本</text>
-    <text class="action" x="41" y="107">检测与人工抽检</text>
-    <text class="action" x="41" y="131">修订复检并确认通过</text>
-    <rect class="output" x="12" y="148" width="350" height="63" rx="7"/>
-    <text class="result" x="25" y="175">录制平台单页工作簿</text>
-    <text class="file" x="25" y="196">录制清单.xlsx</text>
+  <rect width="390" height="777" rx="14" fill="#f3f8f4"/>
+  <text class="title" x="18" y="39">语音情绪评测集工作流</text>
+  <path class="rail" d="M25 80V648" opacity=".65"/>
+
+  <g aria-label="第一步，Skill 生成">
+    <use href="#step" x="25" y="80"/>
+    <text class="sequence" x="25" y="84" text-anchor="middle">1</text>
+    <use href="#card" y="58"/>
+    <text class="stage" x="62" y="85">Skill 生成采录数据</text>
+    <text class="body" x="62" y="108">一句采录需求，同时生成 JSON 和检测入口</text>
+    <text class="body" x="62" y="128">已关联工作台时自动登记同一版本</text>
+    <use href="#output" y="134"/>
+    <text class="file" x="73" y="153">dataset.json</text>
+    <text class="output-note" x="185" y="153">独立数据文件</text>
+    <text class="file" x="73" y="172">dataset.inspector.html</text>
+    <text class="output-note" x="259" y="172">打开即见数据</text>
   </g>
-  <use href="#handoff-arrow" x="32" y="234"/>
-  <text class="handoff" x="49" y="249">录制平台回传 WAV ZIP</text>
-  <g transform="translate(8 260)" aria-label="听审定稿">
-    <rect class="card" width="374" height="223" rx="12"/>
-    <text class="stage" x="18" y="25">听审定稿</text>
-    <text class="material" x="18" y="53">获批 JSON 与 WAV ZIP</text>
-    <use href="#steps" x="24" y="72"/>
-    <text class="action" x="41" y="83">按样本编号归位，检查音质</text>
-    <text class="action" x="41" y="107">两人独立听审，复核分歧</text>
-    <text class="action" x="41" y="131">核验后生成定稿 JSON</text>
-    <rect class="output" x="12" y="148" width="350" height="63" rx="7"/>
-    <text class="result" x="25" y="175">人工金标和原始记录</text>
-    <text class="file" x="25" y="196">dataset.final.json · audit.csv</text>
+
+  <g aria-label="第二步，检测器平台">
+    <use href="#step" x="25" y="222"/>
+    <text class="sequence" x="25" y="226" text-anchor="middle">2</text>
+    <use href="#card" y="200"/>
+    <text class="stage" x="62" y="227">检测器平台</text>
+    <text class="body" x="62" y="250">自动核验配额、文本和配对，人工抽检</text>
+    <text class="body" x="62" y="270">发现问题后修订 JSON，再同步复检</text>
+    <use href="#output" y="276"/>
+    <text class="output-title" x="73" y="295">放行后导出录制清单.xlsx</text>
+    <text class="output-note" x="73" y="314">单页八列 · 仅新录任务</text>
   </g>
-  <use href="#handoff-arrow" x="32" y="487"/>
-  <text class="handoff" x="49" y="502">人工定稿后</text>
-  <g transform="translate(8 513)" aria-label="评分交付">
-    <rect class="card" width="374" height="223" rx="12"/>
-    <text class="stage" x="18" y="25">评分交付</text>
-    <text class="material" x="18" y="53">定稿 JSON、WAV 及接收端要求</text>
-    <path class="arrow" d="M24 75v52m-4-5 4 5 4-5"/>
-    <text class="action" x="41" y="91">按编号匹配录音与金标</text>
-    <text class="action" x="41" y="119">映射字段，导出后回读核验</text>
-    <rect class="output" x="12" y="148" width="350" height="63" rx="7"/>
-    <text class="result" x="25" y="175">评分清单与配套录音</text>
-    <text class="file" x="25" y="196">manifest.jsonl · WAV</text>
+
+  <g aria-label="第三步，ASR 录制平台">
+    <use href="#step" x="25" y="364"/>
+    <text class="sequence" x="25" y="368" text-anchor="middle">3</text>
+    <use href="#card" y="342"/>
+    <text class="stage" x="62" y="369">ASR 录制平台</text>
+    <text class="body" x="62" y="392">人工上传 XLSX，录制人按清单录音</text>
+    <text class="body" x="62" y="412">存量 ASR 保留转写，已有 WAV 一并核验</text>
+    <use href="#output" y="418"/>
+    <text class="output-title" x="73" y="438">录制回包</text>
+    <text class="file" x="73" y="457">WAV ZIP</text>
+  </g>
+
+  <g aria-label="第四步，双人听审平台">
+    <use href="#step" x="25" y="506"/>
+    <text class="sequence" x="25" y="510" text-anchor="middle">4</text>
+    <use href="#card" y="484"/>
+    <text class="stage" x="62" y="511">双人听审平台</text>
+    <text class="body" x="62" y="534">工作台导入 WAV ZIP，按样本编号归位</text>
+    <text class="body" x="62" y="554">两人从独立入口提交判断，复核分歧</text>
+    <use href="#output" y="560"/>
+    <text class="output-title" x="73" y="579">人工金标</text>
+    <text class="output-note" x="73" y="598">保留两人原判、初审分歧</text>
+  </g>
+
+  <g aria-label="第五步，定稿交付">
+    <use href="#step" x="25" y="648"/>
+    <text class="sequence" x="25" y="652" text-anchor="middle">5</text>
+    <use href="#card" y="626"/>
+    <text class="stage" x="62" y="653">定稿交付</text>
+    <text class="body" x="62" y="676">交付原始 WAV，审计记录可单独下载</text>
+    <text class="body" x="62" y="696">送评时按需另导 manifest.jsonl</text>
+    <use href="#output" y="702"/>
+    <text class="file" x="73" y="721">dataset.final.json</text>
+    <text class="output-note" x="73" y="740">原始 WAV · 听审审计记录</text>
   </g>
 </svg>

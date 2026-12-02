@@ -1,31 +1,27 @@
 flowchart TB
     accTitle: 语音情绪评测集工作流
-    accDescr: 生成待录 JSON，完成录前质检后导出 XLSX。录制平台回传 WAV ZIP，按编号归位后由两人独立听审。复核分歧并交付定稿和音频。
+    accDescr: 一句需求生成独立 JSON 与预载检查页。关联工作台后自动登记同一版本。检测器放行后导出录制清单，由 ASR 录制平台录音并回传 WAV ZIP。两人独立听审，复核分歧后交付，按需生成评分清单。
 
-    subgraph A["录前质检"]
-        direction LR
-        need["一句业务需求"] --> design["生成待录 JSON 与录制文本<br/>检测与人工抽检<br/>修订复检并确认通过"]
-        design --> plan["录制平台单页工作簿<br/>录制清单.xlsx"]
-    end
+    request["一句采录需求"] --> skill["Skill 生成采录数据"]
+    skill --> draft["独立 dataset.json"]
+    skill --> page["dataset.inspector.html<br/>打开即显示本批数据"]
+    skill -->|已关联工作台时自动登记同一版本| detector["检测器平台<br/>自动核验与人工抽检"]
+    draft -.手动导入已有 JSON.-> detector
+    detector --> accepted{"质检通过并放行？"}
+    accepted -->|有问题| revise["修订 JSON 后重新同步"]
+    revise --> detector
+    accepted -->|通过| xlsx["录制清单.xlsx<br/>单页八列 · 仅新录任务"]
+    xlsx -->|人工上传| asr["ASR 录制平台"]
+    asr --> zip["WAV ZIP 回包"]
+    zip --> match["工作台按编号匹配 WAV，检查音质"]
+    archive["项目使用的存量 ASR<br/>保留实际转写与 WAV"] --> match
+    match --> review["双人听审平台<br/>两人独立提交，复核分歧"]
+    review --> delivery["定稿交付<br/>dataset.final.json · 原始 WAV · 审计记录"]
+    delivery -.按接收端配置另导.-> manifest["manifest.jsonl"]
 
-    subgraph B["听审定稿"]
-        direction LR
-        wav["获批 JSON 与 WAV ZIP"] --> review["按样本编号归位，检查音质<br/>两人独立听审，复核分歧<br/>核验后生成定稿 JSON"]
-        review --> gold["人工金标和原始记录<br/>dataset.final.json · audit.csv"]
-    end
-
-    subgraph C["评分交付"]
-        direction LR
-        ready["定稿 JSON、WAV<br/>及接收端要求"] --> verify["按编号匹配录音与金标<br/>映射字段，导出后回读核验"]
-        verify --> manifest["评分清单与配套录音<br/>manifest.jsonl · WAV"]
-    end
-
-    A -->|"录制平台回传 WAV ZIP"| B
-    B -->|"人工定稿后"| C
-
-    classDef input fill:#ffffff,stroke:#94b6a6,color:#193f32,stroke-width:1.4px;
-    classDef action fill:#e4f2e9,stroke:#95b7a4,color:#193f32,stroke-width:1.4px;
-    classDef result fill:#215641,stroke:#215641,color:#ffffff,stroke-width:1.4px;
-    class need,wav,ready input;
-    class design,review,verify action;
-    class plan,gold,manifest result;
+    classDef input fill:#ffffff,stroke:#94b6a6,color:#153b2c;
+    classDef stage fill:#e7f3ea,stroke:#8cb39e,color:#153b2c;
+    classDef output fill:#1f5640,stroke:#1f5640,color:#ffffff;
+    class request,draft,page,revise,archive input;
+    class skill,detector,accepted,asr,match,review stage;
+    class xlsx,zip,delivery,manifest output;
