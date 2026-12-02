@@ -144,6 +144,10 @@
     .issues li:last-child { border-bottom: 0; }
     .issues small { color: var(--muted); overflow-wrap: anywhere; }
     .audit-list { display: grid; gap: 10px; margin-top: 12px; }
+    .audit-options { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fcfefb; }
+    .audit-options h3 { margin: 0 0 8px; }
+    .audit-options .toolbar:last-child, .audit-options p:last-child { margin-bottom: 0; }
+    #audit-count { width: 7rem; }
     .audit-unit-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .audit-unit-actions h4 { margin: 0; }
     .audit-item { border: 1px solid var(--line); border-radius: 8px; background: #fcfefb; }
@@ -246,10 +250,28 @@
       </section>
       <section id="audit" role="tabpanel" aria-labelledby="tab-audit" class="card" hidden>
         <h2>抽检与审核</h2>
-        <p class="muted small" id="audit-explanation">人工抽检由你在「对话材料」中选取。选中一组 A/B 会加入整组。自动检查覆盖全批样本。</p>
+        <p class="muted small">自动检查覆盖全批样本。人工抽检由你选择，A/B 对照每组按一个抽检单元加入。</p>
+        <section id="audit-options" class="audit-options" aria-labelledby="audit-options-heading">
+          <h3 id="audit-options-heading">选择抽检范围</h3>
+          <div class="toolbar">
+            <label class="field">范围<select id="audit-scope">
+              <option value="">全部材料</option><option value="issues">有自动体检问题</option>
+              <option value="pair">A/B 对照</option><option value="single">独立样本</option>
+            </select></label>
+            <label class="field">场景<select id="audit-scene"></select></label>
+            <label class="field">分组<select id="audit-group"></select></label>
+            <label class="field">朗读预设<select id="audit-label"></select></label>
+          </div>
+          <p id="audit-candidates" class="muted small" role="status"></p>
+          <div class="toolbar">
+            <label class="field">随机抽取（单元）<input type="number" id="audit-count" min="1" step="1" value="5" required></label>
+            <button type="button" class="btn primary" id="audit-random" disabled>随机加入</button>
+            <button type="button" class="btn" id="audit-add-all" disabled>加入全部符合项</button>
+            <button type="button" class="btn" id="pick-audit">前往对话材料选择</button>
+          </div>
+        </section>
         <div class="toolbar">
-          <button type="button" class="btn" id="pick-audit">前往对话材料选择</button>
-          <button type="button" class="btn primary" id="download-report">下载问题与抽检报告</button>
+          <button type="button" class="btn" id="download-report">下载问题与抽检报告</button>
         </div>
         <p id="audit-summary" class="muted small" role="status"></p>
         <p id="audit-save-status" class="muted small" role="status" hidden></p>
@@ -601,6 +623,7 @@
       managedByHash:new Map(), roster:Object.create(null), releasePreview:null, releasedBatch:null,
       batchId:null, batchLoad:0, statusLoad:0, batchStatus:null, zipPreview:null, archiveBusy:false};
     const filters = ["search","scene-filter","group-filter","speaker-filter","label-filter","pair-filter","issue-filter"];
+    const auditFilters = ["audit-scope","audit-scene","audit-group","audit-label"];
     function node(tag, text, className) {
       const element = document.createElement(tag);
       if (text !== undefined) element.textContent = String(text);
@@ -1126,13 +1149,59 @@
     function auditSelected(key) {
       return state.audit.some(unit => unit.key === key);
     }
-    function setAuditSelection(unit, selected) {
-      if (state.releasedBatch || selected === auditSelected(unit.key)) return;
-      if (selected) state.audit.push(unit);
-      else state.audit = state.audit.filter(item => item.key !== unit.key);
+    function commitAuditSelection(units) {
+      state.audit = units;
       state.releasePreview = null;
       renderAuditSummary();
+      renderAuditOptions();
       scheduleAuditSave();
+    }
+    function setAuditSelection(unit, selected) {
+      if (state.releasedBatch || selected === auditSelected(unit.key)) return;
+      commitAuditSelection(selected ? [...state.audit,unit] : state.audit.filter(item => item.key !== unit.key));
+    }
+    function auditCandidates() {
+      const [scope,scene,group,label] = auditFilters.map(id => $(id).value);
+      const selected = new Set(state.audit.map(unit => unit.key));
+      const issues = scope === "issues" ? hasIssueSet() : null;
+      return [...state.auditByKey.values()].filter(unit => {
+        const pair = unit.key.startsWith("pair:");
+        return !selected.has(unit.key) && (scope !== "single" || !pair) && (scope !== "pair" || pair)
+          && unit.members.some(row => (!scene || row.scene === scene) && (!group || row.group === group)
+            && (!label || row.intended_label === label || (label === "__without_preset__" && !row.intended_label))
+            && (!issues || issues.has(row.index)));
+      });
+    }
+    function renderAuditOptions() {
+      $("audit-options").hidden = Boolean(state.releasedBatch);
+      if (state.releasedBatch) return;
+      const candidates = auditCandidates();
+      const rows = candidates.reduce((sum,unit) => sum + unit.members.length,0);
+      const count = $("audit-count");
+      $("audit-candidates").textContent = candidates.length + " 个可选单元，共 " + rows + " 条样本。"
+        + (candidates.length && count.validity.valid && count.valueAsNumber > candidates.length
+          ? "候选不足时，随机加入全部候选。" : "");
+      $("audit-random").disabled = !candidates.length || !count.validity.valid;
+      $("audit-add-all").disabled = !candidates.length;
+    }
+    function addAuditCandidates(randomly) {
+      if (state.releasedBatch) return;
+      const candidates = auditCandidates();
+      if (!candidates.length) return;
+      if (randomly) {
+        const count = $("audit-count");
+        if (!count.validity.valid) return;
+        const limit = Math.min(count.valueAsNumber,candidates.length);
+        for (let index = 0; index < limit; index++) {
+          const next = index + Math.floor(Math.random() * (candidates.length - index));
+          [candidates[index],candidates[next]] = [candidates[next],candidates[index]];
+        }
+        candidates.length = limit;
+      }
+      commitAuditSelection([...state.audit,...candidates]);
+      renderAudit();
+      $("audit-summary").tabIndex = -1;
+      $("audit-summary").focus();
     }
     function auditPickButton(unit) {
       const kind = unit.key.startsWith("pair:") ? "整组 A/B" : "样本";
@@ -1164,7 +1233,7 @@
         $("audit-header").textContent = "人工抽检已选 0 条";
         $("audit-header").title = "当前抽检清单为空";
         summary.textContent = state.releasedBatch ? "该历史批次无人工抽检记录。"
-          : "已选 0 条。可前往「对话材料」选择要核对的样本或 A/B 组。";
+          : "已选 0 条。可按范围批量加入，或前往「对话材料」逐个选择。";
         return;
       }
       const checked = state.audit.filter(unit => auditVerdict(unit) !== "待核对");
@@ -1204,6 +1273,7 @@
     function renderAudit() {
       const list = $("audit-list");
       renderAuditSummary();
+      renderAuditOptions();
       if (!state.audit.length) {
         list.replaceChildren();
         return;
@@ -1840,6 +1910,12 @@
       populateSelect("speaker-filter",sorted(all(loaded.rows.map(row => row.speaker_id)).filter(Boolean)),"全部说话人");
       populateSelect("label-filter",all(loaded.labels,loaded.rows.map(row => row.intended_label).filter(Boolean)),"全部预设");
       if (loaded.rows.some(row => !row.intended_label)) $("label-filter").append(new Option("无朗读预设","__without_preset__"));
+      populateSelect("audit-scene",sorted([...loaded.byScene.keys()].filter(Boolean)),"全部场景");
+      populateSelect("audit-group",sorted([...loaded.byGroup.keys()].filter(Boolean)),"全部分组");
+      populateSelect("audit-label",all(loaded.labels,loaded.rows.map(row => row.intended_label).filter(Boolean)),"全部预设");
+      if (loaded.rows.some(row => !row.intended_label)) $("audit-label").append(new Option("无朗读预设","__without_preset__"));
+      $("audit-scope").value = "";
+      $("audit-count").value = "5";
       resetFilters();
       restoreAudit(managed?.audit);
       renderAuditSummary();
@@ -1946,6 +2022,10 @@
       renderSamples();
     });
     $("pick-audit").addEventListener("click",() => showTab("samples"));
+    for (const id of auditFilters) $(id).addEventListener("change",renderAuditOptions);
+    $("audit-count").addEventListener("input",renderAuditOptions);
+    $("audit-random").addEventListener("click",() => addAuditCandidates(true));
+    $("audit-add-all").addEventListener("click",() => addAuditCandidates(false));
     $("download-report").addEventListener("click",downloadReport);
     if (workspaceMode) {
       $("workspace-home").hidden = false;
