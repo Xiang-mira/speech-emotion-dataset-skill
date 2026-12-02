@@ -8,12 +8,14 @@
   <style>
     :root {
       color-scheme: light;
-      --paper: #f4f7f2;
+      --paper: #f2f6f1;
       --card: #fff;
       --ink: #17372d;
       --muted: #486255;
       --green: #18543f;
       --green-dark: #103e30;
+      --chart-accent: #377d5b;
+      --chart-track: #e3ede5;
       --pale: #e6f2e7;
       --line: #d3e0d5;
       --warn: #784909;
@@ -32,12 +34,12 @@
     h2 { margin-bottom: 12px; font-size: 23px; line-height: 1.3; }
     h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.4; }
     p { margin-bottom: 12px; overflow-wrap: anywhere; }
-    .wrap { width: min(1440px, calc(100% - 44px)); margin: auto; }
+    .wrap { width: min(1280px, calc(100% - 48px)); margin: auto; }
     .masthead { background: var(--green-dark); color: #f4fff5; }
-    .hero { padding: 14px 0; display: flex; align-items: center; gap: 12px; }
+    .hero { padding: 12px 0; display: flex; align-items: center; gap: 11px; }
     .workspace-switch { margin-left: auto; color: #ecfaef; text-underline-offset: 4px; white-space: nowrap; }
     .workspace-switch:focus-visible { outline: 3px solid #c0e9c5; outline-offset: 4px; }
-    .wave { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 35px; height: 31px; border: 1px solid #8cb49d; border-radius: 8px; }
+    .wave { display: inline-flex; flex: 0 0 35px; align-items: center; justify-content: center; gap: 3px; width: 35px; height: 31px; border: 1px solid #8cb49d; border-radius: 8px; }
     .wave i { width: 3px; height: 11px; border-radius: 3px; background: #c0e9c5; }
     .wave i:nth-child(2), .wave i:nth-child(4) { height: 16px; }
     .wave i:nth-child(3) { height: 21px; }
@@ -47,7 +49,7 @@
     .drop h2 { margin-bottom: 2px; font-size: 18px; }
     .muted { color: var(--muted); }
     .drop p { margin-bottom: 0; }
-    .dataset-loaded .drop { padding: 10px 14px; gap: 10px; border-style: solid; }
+    .dataset-loaded .drop { padding: 8px 12px; gap: 10px; border: 1px solid var(--line); background: var(--card); }
     .dataset-loaded .drop > div:first-child { min-width: 0; }
     .dataset-loaded .drop h2 { font-size: 15px; overflow-wrap: anywhere; }
     .dataset-loaded #status:not(.error) { display: none; }
@@ -61,43 +63,35 @@
     .small { font-size: 13px; }
     .notice { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--pale); color: var(--green-dark); white-space: pre-wrap; overflow-wrap: anywhere; }
     .notice.error { background: var(--error-bg); color: var(--error); }
-    .dataset { margin: 25px 0 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .dataset { margin: 22px 0 15px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
     .dataset h2 { margin-bottom: 5px; overflow-wrap: anywhere; }
     .dataset p { margin-bottom: 0; }
-    .dataset-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+    .dataset-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; font-variant-numeric: tabular-nums; }
     .dataset-meta progress { accent-color: var(--green); width: 62px; height: 9px; }
     .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--pale); color: var(--green-dark); font-weight: 650; font-size: 13px; }
     .badge.error { background: var(--error-bg); color: var(--error); }
     .badge.warn { background: var(--warn-bg); color: var(--warn); }
-    .tabbar { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 19px; }
-    .tab { padding: 10px 13px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; }
-    .tab[aria-selected="true"] { color: var(--green-dark); border-bottom-color: var(--green); }
+    .tabbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 7px; margin-bottom: 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
+    .tab { padding: 7px 13px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-weight: 650; }
+    .tab[aria-selected="true"] { color: var(--green-dark); background: var(--pale); border-color: #c0d7c6; }
     .tab:hover { background: var(--pale); }
     .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    .core-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 10px; }
+    .core-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
     .metric, .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 17px; min-width: 0; }
-    .metric strong { display: block; font: 770 30px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--green); }
+    .metric strong { display: block; font: 770 clamp(23px, 3vw, 34px)/1.18 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--green); }
     .metric span { color: var(--muted); }
     .metric-note { display: block; margin-top: 4px; }
     .overview-title { margin-bottom: 12px; }
-    .overview-title h2 { margin-bottom: 4px; }
-    .signals { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px 0; padding: 10px 0; margin: 0 0 13px; }
-    .signals > span { flex: 1 1 140px; padding: 0 12px; border-right: 1px solid var(--line); }
-    .signals > span:last-child { border-right: 0; }
-    .signals b { display: block; color: var(--green-dark); font-size: 16px; }
+    .overview-title h2 { margin-bottom: 4px; font-size: 22px; }
+    .overview-title p { margin: 0; }
     .health { margin-top: 15px; }
     .health details + details { border-top: 1px solid var(--line); }
     .health summary { cursor: pointer; padding: 9px 3px; }
     .health details[open] > div { margin: 0 3px 6px 14px; }
     .health summary strong { margin-right: 8px; }
-    .status-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; }
-    .status-bar p { margin: 0; }
-    .status-bar button { margin-left: auto; }
     .profile-controls { margin-top: 12px; }
     .profile-controls summary { cursor: pointer; }
     .profile-controls .toolbar { margin: 8px 0 0; }
-    .section-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 13px; }
-    .section-grid .wide { grid-column: 1 / -1; }
     .scroll { overflow: auto; }
     table { width: 100%; min-width: 390px; border-collapse: collapse; text-align: left; }
     th, td { border-bottom: 1px solid var(--line); vertical-align: top; padding: 9px 10px; overflow-wrap: anywhere; }
@@ -178,12 +172,66 @@
     .batch-part summary { cursor: pointer; font-weight: 650; }
     .archive-indicator { overflow-wrap: anywhere; }
     code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+    .overview-title, #health-check, .overview-detail, .material-unit { scroll-margin-top: 58px; }
+    .overview-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 18px; min-width: 0; padding: 11px 14px; border: 1px solid #ccded0; border-left: 4px solid var(--chart-accent); border-radius: 8px; background: #edf5ed; }
+    .overview-status[data-tone="warn"] { background: #fff8e9; border-color: #ecd6ae; border-left-color: #a46a20; }
+    .overview-status[data-tone="error"] { background: var(--error-bg); border-color: #edc9bf; border-left-color: var(--error); }
+    .overview-status-copy { min-width: 0; }
+    .overview-status-copy strong { display: block; font-size: 15px; }
+    .overview-status-copy p { margin: 2px 0 0; }
+    .overview-status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .overview-status-actions .btn { padding: 5px 10px; font-size: 13px; }
+    .overview-charts, .overview-checks { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .overview-checks { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); }
+    .overview-checks .health { margin-top: 0; }
+    .chart-card { min-width: 0; padding: 15px 17px; }
+    .chart-head { margin-bottom: 6px; }
+    .chart-head h3 { margin: 0; }
+    .chart-head p { margin: 2px 0 0; }
+    .chart-list { display: grid; gap: 2px; padding: 0; margin: 0; list-style: none; }
+    .chart-row { display: grid; grid-template-columns: minmax(75px,20%) minmax(18px,1fr) minmax(96px,21%); width: 100%; min-width: 0; align-items: center; column-gap: 10px; padding: 4px 5px; border: 0; border-radius: 5px; background: transparent; text-align: left; }
+    button.chart-row:hover { background: #edf5ee; }
+    .chart-label { font-weight: 620; overflow-wrap: anywhere; }
+    .chart-track { display: block; height: 8px; overflow: hidden; border-radius: 10px; background: var(--chart-track); }
+    .chart-fill { display: block; height: 100%; border-radius: inherit; background: var(--chart-accent); }
+    .chart-value { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .chart-value strong { min-width: 45px; text-align: right; }
+    .group-bars { margin-top: 12px; }
+    .group-bar-list { grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 4px 24px; }
+    .overview-detail { margin-top: 19px; }
+    .overview-detail > h3 { margin: 0 0 8px; font-size: 18px; }
+    .overview-disclosure { margin-bottom: 7px; padding: 0; }
+    .overview-disclosure > summary { position: relative; padding: 10px 14px 10px 33px; cursor: pointer; list-style: none; }
+    .overview-disclosure > summary::-webkit-details-marker, .health-rule > summary::-webkit-details-marker { display: none; }
+    .overview-disclosure > summary::before, .health-rule > summary::before { content: ""; position: absolute; left: 14px; top: 1.02em; width: 6px; height: 6px; border-right: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(-45deg); }
+    .overview-disclosure[open] > summary::before, .health-rule[open] > summary::before { transform: rotate(45deg); }
+    .overview-disclosure-title { font-weight: 700; }
+    .overview-disclosure-note { margin-left: 9px; }
+    .overview-disclosure .scroll { margin: 0 13px 12px; border: 1px solid var(--line); border-radius: 6px; }
+    .overview-disclosure .chart-card { margin: 0 13px 12px; padding: 11px 13px; max-width: 680px; background: #f9fbf8; }
+    .overview-disclosure th { background: var(--green); color: #f7fff8; }
+    .overview-disclosure th, .overview-disclosure td { padding: 6px 9px; }
+    .overview-disclosure td { font-variant-numeric: tabular-nums; }
+    .health-rules { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr)); gap: 6px; align-items: start; }
+    .health-rules .health-rule { border: 1px solid var(--line); border-radius: 7px; min-width: 0; background: #f9fbf8; }
+    .health-rules .health-rule + .health-rule { border-top: 1px solid var(--line); }
+    .health-rules .health-rule[data-tone="warn"] { background: #fff9ed; border-color: #ead8b5; }
+    .health-rules .health-rule[data-tone="error"] { background: #fff6f3; border-color: #eccdc5; }
+    .health-rule[open] { grid-column: 1 / -1; }
+    .health-rule > summary { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; padding: 7px 8px 7px 26px; list-style: none; font-size: 13px; }
+    .health-rule > summary::before { left: 10px; top: 13px; }
+    .health-rule > summary strong { margin: 0; }
+    .health-rule > summary .badge { padding: 1px 6px; font-size: 12px; }
+    .health-rule > summary .health-count { flex: 0 0 100%; }
+    .health .health-rule[open] > div { padding-right: 7px; }
     @media (max-width: 720px) {
       .wrap { width: calc(100% - 26px); }
       .hero { padding: 11px 0; }
       .drop, .dataset { flex-direction: column; align-items: flex-start; }
       .drop { padding: 16px; gap: 12px; }
-      .section-grid { grid-template-columns: minmax(0, 1fr); }
+      .dataset-loaded .drop { flex-direction: row; align-items: center; }
+      .dataset-loaded .drop .actions { flex-shrink: 0; }
+      .overview-charts, .overview-checks { grid-template-columns: minmax(0, 1fr); }
       .core-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sample-layout { grid-template-columns: minmax(0, 1fr); }
       .sample-index { max-height: 300px; }
@@ -192,6 +240,12 @@
       th, td { padding: 7px; }
     }
     @media (max-width: 440px) {
+      .hero { flex-wrap: wrap; }
+      .metric, .chart-card { padding: 12px; }
+      .chart-row { grid-template-columns: minmax(66px,24%) minmax(10px,1fr) minmax(89px,27%); gap: 6px; }
+      button.chart-row { min-height: 36px; }
+      .chart-value { gap: 5px; }
+      .overview-disclosure-note { display: block; margin: 1px 0 0; }
       .roster-row { grid-template-columns: minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
     }
   </style>
@@ -789,11 +843,6 @@
       }
       return table;
     }
-    function section(title, contents, wide = false) {
-      const card = node("section",undefined,"card" + (wide ? " wide" : ""));
-      card.append(node("h3",title),contents);
-      return card;
-    }
     function sorted(values) {
       return [...values].sort((a,b) => a.localeCompare(b,"zh-CN",{numeric:true}));
     }
@@ -961,6 +1010,7 @@
         : "当前为浏览器初筛。完整规则覆盖以重新生成的检测页或工作台报告为准。","small muted"));
       const byIndex = new Map(rows.map(row => [row.index,row]));
       const issues = designIssues();
+      const rules = node("div",undefined,"health-rules");
       const scopeLabels = {
         checked:["0 命中","本类自动规则已运行。"],
         unconfirmed:["目标待确认","确认本批验收目标后可核对计划与实际差额。"],
@@ -980,11 +1030,13 @@
         const stateLabel = blockers ? "有阻断" : warnings ? "有风险待复核" : scopeLabel;
         const tone = blockers ? "error" : warnings || scope === "unconfirmed" ? "warn" : "";
         const details = node("details");
+        details.className = "health-rule";
         details.dataset.category = key;
+        details.dataset.tone = tone;
         const summary = node("summary");
         summary.append(node("strong",title),node("span",stateLabel,"badge " + tone));
-        if (blockers || warnings) summary.append(node("span","　" + blockers + " 个阻断 · "
-          + warnings + " 项风险 · 涉及 " + affected + " 条样本","small muted"));
+        if (blockers || warnings) summary.append(node("span",blockers + " 个阻断 · "
+          + warnings + " 项风险 · 涉及 " + affected + " 条样本","small muted health-count"));
         const content = node("div");
         content.append(node("p",description + scopeNote,"small muted"));
         if (items.length) {
@@ -993,8 +1045,9 @@
           content.append(list);
         }
         details.append(summary,content);
-        panel.append(details);
+        rules.append(details);
       }
+      panel.append(rules);
       return panel;
     }
     function renderManualReviewScope() {
@@ -1046,6 +1099,43 @@
       box.append(tools,status);
       return box;
     }
+    function overviewChart(kind, heading, note, items, total, unit = "条") {
+      const card = node("section",undefined,"card chart-card");
+      card.dataset.chart = kind;
+      const head = node("div",undefined,"chart-head");
+      head.append(node("h3",heading),node("p",note,"small muted chart-note"));
+      const list = node("ul",undefined,"chart-list");
+      for (const {label,count,action} of items) {
+        const item = node("li",undefined,"chart-item");
+        const row = count && action ? button(undefined,() => {
+          action();
+          if (state.tab === "samples") $("tab-samples").focus();
+        },"chart-row") : node("span",undefined,"chart-row");
+        const ratio = total ? Math.min(100,100 * count / total) : 0;
+        const share = percent(count,total);
+        row.dataset.count = String(count);
+        row.dataset.total = String(total);
+        if (row.tagName === "BUTTON") {
+          row.setAttribute("aria-label",`${label}，${count} ${unit}，${share}，查看样本`);
+        }
+        const track = node("span",undefined,"chart-track");
+        track.setAttribute("aria-hidden","true");
+        const fill = node("span",undefined,"chart-fill");
+        fill.style.width = ratio + "%";
+        track.append(fill);
+        const value = node("span",undefined,"chart-value");
+        value.append(node("span",count + " " + unit),node("strong",share));
+        row.append(node("span",label,"chart-label"),track,value);
+        item.append(row);
+        list.append(item);
+      }
+      if (kind === "group") {
+        card.classList.add("group-bars");
+        list.classList.add("group-bar-list");
+      }
+      card.append(head,list);
+      return card;
+    }
     function renderOverview() {
       const report = state.report, declared = report.data.config, rows = report.rows;
       const locked = confirmedTargets(), targets = locked || declared;
@@ -1057,56 +1147,88 @@
       const bySpeaker = counts(rows,"speaker_id");
       const pairs = pairCoverage(report,targets);
       const countGoals = targets.group_quotas || {};
-      const groupNote = [...report.byGroup.entries()].map(([group,members]) => (group || "分组未填") + " " + members.length + " 条").join(" · ");
+      const speakerCount = [...bySpeaker.keys()].filter(id => id.trim()).length;
       metrics.append(
-        metric("样本总数",report.check?.metrics?.records ?? report.data.samples.length,() => selectCoverage("", ""),groupNote),
-        metric("不同录制文本",report.check?.metrics?.unique_texts ?? report.uniqueTextCount,undefined,"统一文本格式后计数，同句 A/B 原文计一次。"),
+        metric("样本总数",report.check?.metrics?.records ?? report.data.samples.length,() => selectCoverage("", "")),
+        metric("不同录制文本",report.check?.metrics?.unique_texts ?? report.uniqueTextCount,undefined,"同句 A/B 原文计一次。"),
         metric("同句对照",report.check?.metrics?.pairs ?? report.pairs.size,() => jumpFilter("pair-filter","pair"),
           report.pairs.size ? "结构合规 " + pairs.valid + " 组 · 共 " + rows.filter(row => row.pair_id).length + " 条"
           + (Array.isArray(targets.pair_combinations) ? " · 目标 " + targets.pair_combinations.length + " 组" : "") : "无对照样本"),
-        metric("覆盖场景",report.check?.metrics?.scenes ?? [...report.byScene.keys()].filter(Boolean).length,undefined,"至少含一条样本的场景。"));
+        metric("覆盖场景",report.check?.metrics?.scenes ?? [...report.byScene.keys()].filter(Boolean).length,undefined,
+          report.labels.length + " 类预设 · " + speakerCount + " 个说话人编号"));
       const title = node("div",undefined,"overview-title");
-      title.append(node("h2","合理性概览"),node("p","查看样本规模、分布和录前自动体检结果。","muted small"));
-      const signals = node("div",undefined,"signals card");
-      for (const [value,label] of [[report.labels.length,"计划情绪类别"],
-        [[...bySpeaker.keys()].filter(id => id.trim()).length,"清单说话人编号"],
-        [blockers + " 项","自动规则阻断"],[warning + " 项","自动规则风险"],[affected + " 条","规则命中涉及的样本"]]) {
-        const signal = node("span",undefined,"small muted");
-        signal.append(node("b",value),node("span",label));
-        signals.append(signal);
-      }
-      const top = node("div",undefined,"status-bar card");
-      const unmatched = report.check?.target_status === "mismatch";
-      const status = blockers ? "有阻断项，请先定位并修订。" : unmatched ? "实际覆盖与确认目标不符。"
-        : !locked ? "当前规则未发现阻断，正式验收目标待确认。"
-        : warning ? "当前规则未发现阻断，有风险项待复核。" : "已运行的自动规则未发现阻断或风险。";
-      top.append(node("p",status),button("查看自动体检",() => {
+      title.append(node("h2","合理性概览"));
+      const top = node("div",undefined,"overview-status");
+      const targetStatus = report.check?.target_status;
+      const status = blockers || targetStatus === "mismatch" ? "检查发现阻断项"
+        : warning ? "有风险待复核"
+        : !locked || targetStatus === "not_checked" ? "验收目标待确认" : "自动规则 0 命中";
+      top.dataset.tone = blockers || targetStatus === "mismatch" ? "error" : warning ? "warn" : "neutral";
+      const statusCopy = node("div",undefined,"overview-status-copy");
+      const statusText = blockers + " 个阻断 · " + warning + " 项风险" + (affected ? " · 涉及 " + affected + " 条样本" : "");
+      statusCopy.append(node("strong",status),node("p",statusText,"small muted"));
+      const actions = node("div",undefined,"overview-status-actions");
+      actions.append(button("查看自动体检",() => {
         $("health-check").focus();
         $("health-check").scrollIntoView({block:"start"});
+      }),button("查看抽检",() => {
+        showTab("audit");
+        $("tab-audit").focus();
       }));
-      const grid = node("div",undefined,"section-grid");
+      top.append(statusCopy,actions);
       const sceneNames = sorted(all([...report.byScene.keys()],Object.keys(targets.scene_quotas || {}),
         Object.keys(targets.scene_label_quotas || {})));
       const groups = sorted(all([...report.byGroup.keys()],Object.keys(countGoals)));
       const total = rows.length;
-      function countLink(count, action) {
-        return count ? button(count,action,"btn link") : 0;
+      const overall = counts(rows,"intended_label");
+      const charts = node("div",undefined,"overview-charts");
+      const shareNote = "条形按全批 " + total + " 条样本计算，满格为 100%。";
+      charts.append(overviewChart("emotion","全批情绪分布",shareNote,all(report.labels,[...overall.keys()]).map(label => ({
+        label:label || "无朗读预设",count:overall.get(label) || 0,
+        action:() => selectCoverage("",label || "__without_preset__")
+      })),total));
+      const sceneItems = sceneNames.map(scene => ({label:scene || "场景未填",count:getRows(report.byScene,scene).length,
+        action:scene ? () => selectCoverage(scene,"") : null}));
+      sceneItems.sort((a,b) => b.count - a.count);
+      charts.append(overviewChart("scene","场景覆盖分布",shareNote,sceneItems,total));
+      const groupChart = overviewChart("group","录制分组分布",shareNote,groups.map(group => ({
+        label:group || "分组未填",count:getRows(report.byGroup,group).length,
+        action:group ? () => selectCoverage("","",group) : null
+      })),total);
+
+      const detail = node("section",undefined,"overview-detail");
+      detail.append(node("h3","覆盖与配额明细"));
+      const expanded = new Set([...overview.querySelectorAll(".overview-disclosure[open]")].map(panel => panel.dataset.detail));
+      function disclosure(key,heading,note,contents) {
+        const panel = node("details",undefined,"overview-disclosure card");
+        panel.dataset.detail = key;
+        panel.open = expanded.has(key);
+        const summary = node("summary");
+        summary.append(node("strong",heading,"overview-disclosure-title"));
+        if (note) summary.append(node("span",note,"overview-disclosure-note small muted"));
+        panel.append(summary,contents);
+        detail.append(panel);
       }
-      function distribution(heading, headers, items, wide = false) {
+      function countLink(count, action) {
+        return count ? button(count,() => {
+          action();
+          if (state.tab === "samples") $("tab-samples").focus();
+        },"btn link") : 0;
+      }
+      function distribution(key, heading, note, headers, items) {
         const scroll = node("div",undefined,"scroll");
         scroll.append(table(headers,items));
-        grid.append(section(heading,scroll,wide));
+        disclosure(key,heading,note,scroll);
       }
-      distribution("按场景覆盖分布",["场景","目标","实有","差额","本批占比",...groups],sceneNames.map(scene => {
+      distribution("scene","场景配额明细",sceneNames.length + " 个场景",["场景","目标","实有","差额","本批占比",...groups],sceneNames.map(scene => {
         const members = getRows(report.byScene,scene);
         const target = targets.scene_quotas?.[scene];
         const groupCounts = counts(members,"group");
         return [scene || "场景未填",target ?? "未设目标",countLink(members.length,() => selectCoverage(scene,"")),
           delta(members.length,target),percent(members.length,total),...groups.map(group =>
             countLink(groupCounts.get(group) || 0,() => selectCoverage(scene,"",group)))];
-      }),true);
+      }));
       const groupRows = [];
-      const overall = counts(rows,"intended_label");
       for (const group of groups) {
         const members = getRows(report.byGroup,group), actualByLabel = counts(members,"intended_label");
         const expectedByLabel = targets.label_quotas?.[group] || {};
@@ -1117,8 +1239,8 @@
             countLink(actual,() => selectCoverage("",label || "__without_preset__",group)),delta(actual,target)]);
         }
       }
-      distribution("按分组与情绪分布",["分组","朗读预设","目标","实有","差额"],groupRows);
-      distribution("按说话人覆盖分布",["说话人编号","样本数","场景数",...report.labels],sorted(bySpeaker.keys()).map(id => {
+      distribution("group","分组与情绪配额",groups.length + " 个分组",["分组","朗读预设","目标","实有","差额"],groupRows);
+      distribution("speaker","说话人覆盖",speakerCount + " 个编号",["说话人编号","样本数","场景数",...report.labels],sorted(bySpeaker.keys()).map(id => {
         const members = rows.filter(row => row.speaker_id === id);
         const perLabel = counts(members,"intended_label");
         const jump = label => {
@@ -1132,15 +1254,9 @@
           new Set(members.map(row => row.scene).filter(Boolean)).size,...report.labels.map(label =>
             countLink(perLabel.get(label) || 0,() => jump(label)))];
       }));
-      distribution("全批情绪分布",["朗读预设","实有","本批占比"],all(report.labels,[...overall.keys()]).map(label => {
-        const count = overall.get(label) || 0;
-        return [label || "无朗读预设",countLink(count,() => selectCoverage("",label || "__without_preset__")),percent(count,total)];
-      }));
-      const pairPanel = node("details",undefined,"card");
-      pairPanel.append(node("summary","按对照组合分布 · " + pairs.combinations.filter(item => item.valid > 0).length + " 种合规组合"));
       if (pairs.combinations.length) {
-        const scroll = node("div",undefined,"scroll");
-        scroll.append(table(["预设组合","目标","实有","合规组"],pairs.combinations.map(item =>
+        distribution("pair","同句对照组合",pairs.combinations.filter(item => item.valid > 0).length + " 种结构合规组合",
+          ["预设组合","目标","实有","合规组"],pairs.combinations.map(item =>
           [item.labels.join("／"),item.target ?? "未设目标",
             countLink(item.actual,() => {
               const sample = item.rows[0];
@@ -1150,27 +1266,23 @@
                 state.detail = null;
                 showTab("samples");
               }
-            }),item.valid])));
-        pairPanel.append(scroll);
+            }),item.valid]));
       }
-      grid.append(pairPanel);
       const lengths = [...new Set(rows.map(row => normalizeText(row.text)).filter(Boolean))].map(value => [...value].length);
-      const lengthPanel = node("details",undefined,"card wide");
-      lengthPanel.append(node("summary","录制文本长度分布"));
       let lower = 0;
       const sizeRows = [["1–8 字",8],["9–20 字",20],["21–40 字",40],["41 字及以上",Infinity]].map(([name,upper]) => {
         const count = lengths.filter(value => value > lower && value <= upper).length;
         lower = upper;
-        return [name,count];
+        return {label:name,count};
       });
-      const lengthScroll = node("div",undefined,"scroll");
-      lengthScroll.append(table(["区间","不同原文数"],sizeRows));
-      lengthPanel.append(lengthScroll);
-      grid.append(lengthPanel);
-      overview.replaceChildren(title,metrics,signals,top);
+      disclosure("length","录制文本长度分布",lengths.length + " 段不同原文",
+        overviewChart("length","各区间占比","按不同原文计数，同句 A/B 只计一次。",sizeRows,lengths.length,"段"));
+      overview.replaceChildren(title,metrics,top);
       const profileControls = renderProfileControls();
       if (profileControls) overview.append(profileControls);
-      overview.append(grid,renderHealth(),renderManualReviewScope());
+      const checks = node("div",undefined,"overview-checks");
+      checks.append(renderHealth(),renderManualReviewScope());
+      overview.append(charts,groupChart,checks,detail);
     }
 
     function sampleFilter(row, issues, excludeScene = false) {
