@@ -33,6 +33,9 @@ def write_with_espeak(executable, rows, stage):
             speed, pitch = 172, pitch + 5
         elif row.get("intended_label") == "惊讶":
             speed, pitch = 150, pitch + 12
+        if "demo_rate" in row and "demo_pitch" in row:
+            speed = round(160 * (1 + int(row["demo_rate"].rstrip("%")) / 100))
+            pitch = max(0, min(99, 50 + int(row["demo_pitch"].rstrip("%"))))
         run_command([executable, "-v", language, "-s", str(speed), "-p", str(pitch),
                      "-b", "1", "-w", str(wav), "--stdin"], text=row["text"] + "\n")
 

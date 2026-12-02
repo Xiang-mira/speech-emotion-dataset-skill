@@ -2,11 +2,24 @@
 
 **从采录需求生成评测集，经过质检、录制和双人听审后交付。** 样本编号贯穿清单、录音和金标。
 
-[三步开始](#quick-start) · [170 条需求示例](#original-request) · [录制与正式交付](#delivery)
+[公开示例](#public-demo) · [三步开始](#quick-start) · [170 条需求示例](#original-request) · [录制与正式交付](#delivery)
+
+<a name="public-demo"></a>
+
+## 170 条公开示例
+
+以下页面无需登录或连接公司内网。演示沿用原项目的 **120 条普通情绪、20 条中性、15 组同句对照（30 条）**。台词为演示重新编写，音频为合成普通话。
+
+| 示例 | 可以体验什么 |
+| --- | --- |
+| [打开检测器示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/inspect/) | 打开即载入 170 条。查看七类分布、文本重复检查和 15 组配对。 |
+| [打开双人听审示例](https://xiang-mira.github.io/speech-emotion-dataset-skill/review/) | 在线播放音频、提交情绪和音质判断、切换两位听审角色。可用「模拟填写本轮剩余样本并提交」快速体验分歧复核。 |
+
+听审练习只保存在当前浏览器，导出的标签用于演示。 [下载公开样例 JSON](https://xiang-mira.github.io/speech-emotion-dataset-skill/dataset.json)
 
 <a name="platforms"></a>
 
-## 三个平台入口
+## 团队正式入口
 
 | 平台 | 入口 | 用途 |
 | --- | --- | --- |

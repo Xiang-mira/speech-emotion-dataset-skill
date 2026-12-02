@@ -17,8 +17,10 @@ try {
         $synth.SelectVoice($voices[$index])
         $rate = if ($row.sample_id.EndsWith('A')) { '+8%' } elseif ($row.sample_id.EndsWith('B')) { '-7%' } else { '0%' }
         $pitch = if ($row.sample_id.EndsWith('B')) { '+18%' } elseif ($row.sample_id.EndsWith('A')) { '+6%' } else { '0%' }
+        if ($row.demo_rate -match '^[+-]?[0-9]{1,2}%$') { $rate = $row.demo_rate }
+        if ($row.demo_pitch -match '^[+-]?[0-9]{1,2}%$') { $pitch = $row.demo_pitch }
         $spoken = [Security.SecurityElement]::Escape($row.text)
-        $phrase = if ($row.pair_id) { "<prosody rate='$rate' pitch='$pitch'>$spoken</prosody>" } else { $spoken }
+        $phrase = if ($row.pair_id -or $row.demo_rate -or $row.demo_pitch) { "<prosody rate='$rate' pitch='$pitch'>$spoken</prosody>" } else { $spoken }
         $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='zh-CN'>$phrase</speak>"
         $synth.SetOutputToWaveFile($path, $audioFormat)
         try { $synth.SpeakSsml($ssml) } finally { $synth.SetOutputToNull() }
