@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "dataset_id": "home-recording-list",
+  "metadata": {
+    "title": "家庭语音助手采录清单",
+    "objective": "检查灯光状态和物品位置中，平静表达及同一句话的开心、惊讶语气能否被区分。"
+  },
+  "config": {
+    "labels": [
+      "中性",
+      "开心",
+      "惊讶"
+    ],
+    "total_quota": 6,
+    "scene_quotas": {
+      "灯光状态": 3,
+      "物品位置": 3
+    },
+    "group_quotas": {
+      "中性": 2,
+      "同句对照": 4
+    },
+    "label_quotas": {
+      "中性": {
+        "中性": 2
+      },
+      "同句对照": {
+        "开心": 2,
+        "惊讶": 2
+      }
+    },
+    "gold_quotas": {
+      "中性": {
+        "中性": 2
+      }
+    },
+    "new_recording_groups": [
+      "中性",
+      "同句对照"
+    ],
+    "pair_groups": [
+      "同句对照"
+    ],
+    "pair_combinations": [
+      [
+        "开心",
+        "惊讶"
+      ],
+      [
+        "开心",
+        "惊讶"
+      ]
+    ],
+    "require_pair_target_labels": true,
+    "forbid_label_words": true,
+    "scene_label_quotas": {
+      "灯光状态": {
+        "中性": 1,
+        "开心": 1,
+        "惊讶": 1
+      },
+      "物品位置": {
+        "中性": 1,
+        "开心": 1,
+        "惊讶": 1
+      }
+    },
+    "scene_pair_combinations": {
+      "灯光状态": [
+        [
+          "开心",
+          "惊讶"
+        ]
+      ],
+      "物品位置": [
+        [
+          "开心",
+          "惊讶"
+        ]
+      ]
+    }
+  },
+  "samples": [
+    {
+      "sample_id": "L01",
+      "scene": "灯光状态",
+      "group": "中性",
+      "speaker_id": "SPK01",
+      "text": "玄关的灯开着，走廊的灯关着。",
+      "intended_label": "中性",
+      "cue": "像在回答家里哪些灯还开着。两处地点之间自然停一下，照常说完。",
+      "pair_id": "",
+      "audio": "audio/L01.wav"
+    },
+    {
+      "sample_id": "L02A",
+      "scene": "灯光状态",
+      "group": "同句对照",
+      "speaker_id": "SPK01",
+      "text": "你看，门口那盏灯又亮了。",
+      "intended_label": "开心",
+      "cue": "刚修好的灯终于能用了，招呼家人来看。“又亮了”带一点笑意，句尾放松。",
+      "pair_id": "P01",
+      "audio": "audio/L02A.wav"
+    },
+    {
+      "sample_id": "L02B",
+      "scene": "灯光状态",
+      "group": "同句对照",
+      "speaker_id": "SPK01",
+      "text": "你看，门口那盏灯又亮了。",
+      "intended_label": "惊讶",
+      "cue": "明明记得刚关过灯。说到“又”时音调稍抬，像刚发现灯亮着。",
+      "pair_id": "P01",
+      "audio": "audio/L02B.wav"
+    },
+    {
+      "sample_id": "K01",
+      "scene": "物品位置",
+      "group": "中性",
+      "speaker_id": "SPK01",
+      "text": "遥控器在茶几下面那层，靠沙发这边。",
+      "intended_label": "中性",
+      "cue": "家里人问遥控器放在哪儿。平常音量回答，最后几个字自然带过。",
+      "pair_id": "",
+      "audio": "audio/K01.wav"
+    },
+    {
+      "sample_id": "K02A",
+      "scene": "物品位置",
+      "group": "同句对照",
+      "speaker_id": "SPK01",
+      "text": "那张照片还夹在这本书里。",
+      "intended_label": "开心",
+      "cue": "想找这张老照片给家人看，翻书时找着了。把“还夹在”说得轻快些。",
+      "pair_id": "P02",
+      "audio": "audio/K02A.wav"
+    },
+    {
+      "sample_id": "K02B",
+      "scene": "物品位置",
+      "group": "同句对照",
+      "speaker_id": "SPK01",
+      "text": "那张照片还夹在这本书里。",
+      "intended_label": "惊讶",
+      "cue": "原以为照片早就收进相册了。把“这本书里”稍稍读重，像在确认眼前所见。",
+      "pair_id": "P02",
+      "audio": "audio/K02B.wav"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import hmac
+import importlib.util
 import json
 import re
 import secrets
@@ -15,6 +16,12 @@ from urllib.parse import quote
 
 REVIEWERS = ("r1", "r2")
 VOTE_FIELDS = ("label", "quality", "note")
+
+_PIPELINE_PATH = (Path(__file__).resolve().parents[1] / "skills" / "speech-emotion-dataset"
+                  / "scripts" / "pipeline.py")
+_PIPELINE_SPEC = importlib.util.spec_from_file_location("speech_emotion_dataset_pipeline", _PIPELINE_PATH)
+_PIPELINE = importlib.util.module_from_spec(_PIPELINE_SPEC)
+_PIPELINE_SPEC.loader.exec_module(_PIPELINE)
 
 
 class ReviewError(ValueError):
@@ -58,9 +65,11 @@ def audio_digest(path):
 class ReviewStore:
     def __init__(self, directory):
         self.root = Path(directory).resolve()
-        self.config = json.loads((self.root / "config.json").read_text(encoding="utf-8-sig"))
-        if not isinstance(self.config, dict):
-            raise ReviewError("config.json 的根节点应为对象")
+        try:
+            project = _PIPELINE.load_project(self.root)
+        except (OSError, ValueError, csv.Error) as exc:
+            raise ReviewError(f"无法读取评测集：{exc}") from exc
+        self.config = project.config
         labels = self.config.get("labels")
         if (
             not isinstance(labels, list)
@@ -68,7 +77,7 @@ class ReviewStore:
             or not all(isinstance(v, str) and v.strip() == v and v for v in labels)
             or len(set(labels)) != len(labels)
         ):
-            raise ReviewError("config.json 的 labels 须为互异的非空标签字符串列表")
+            raise ReviewError("labels 须为互异的非空标签字符串列表")
         self.labels = labels
         self.mode = self.config.get("review_mode", "joint")
         self.show_text = self.config.get("show_text", False)
@@ -86,30 +95,25 @@ class ReviewStore:
         self.digests = {}
         self.stats = {}
         used_paths = {}
-        required_columns = {"sample_id", "audio"}
-        if self.show_text:
-            required_columns.add("text")
-        with (self.root / "collection.csv").open(encoding="utf-8-sig", newline="") as source:
-            records = csv.DictReader(source)
-            if records.fieldnames and len(set(records.fieldnames)) != len(records.fieldnames):
-                raise ReviewError("collection.csv 有重名字段，请先核对表头")
-            if not required_columns.issubset(records.fieldnames or []):
-                raise ReviewError(
-                    "collection.csv 缺少 "
-                    + ", ".join(sorted(required_columns - set(records.fieldnames or [])))
-                )
-            for row in records:
-                if None in row or any(v is None for v in row.values()):
-                    raise ReviewError(f"collection.csv 第 {records.line_num} 行列数有误")
-                sample_id = row["sample_id"]
-                if (
-                    not sample_id
-                    or sample_id.strip() != sample_id
-                    or any(ord(c) < 32 for c in sample_id)
-                    or sample_id in self.rows
-                ):
-                    raise ReviewError(f"第 {records.line_num} 行样本编号为空、无效或重复")
-                self.rows[sample_id] = row
+        if self.show_text and "text" not in project.fields:
+            raise ReviewError(f"{project.path.name} 缺少 text")
+        for index, row in enumerate(project.rows, start=1):
+            sample_id = row["sample_id"]
+            if (
+                not sample_id
+                or sample_id.strip() != sample_id
+                or any(ord(c) < 32 for c in sample_id)
+                or sample_id in self.rows
+            ):
+                raise ReviewError(f"第 {index} 个样本的编号为空、无效或重复")
+            self.rows[sample_id] = row
+            if project.document is not None:
+                try:
+                    candidate = _PIPELINE.local_wav(self.root, row["audio"])
+                except (OSError, ValueError, RuntimeError):
+                    candidate = None
+            else:
+                # Preserve the legacy path semantics and existing review records.
                 relative = Path(row["audio"])
                 candidate = (self.root / relative).resolve()
                 if (
@@ -119,21 +123,21 @@ class ReviewStore:
                     or self.root not in candidate.parents
                     or candidate.suffix.lower() != ".wav"
                 ):
-                    self.errors[sample_id] = "音频路径须为项目目录内的相对 WAV 路径"
-                    continue
-                self.paths[sample_id] = candidate
-                if candidate in used_paths:
-                    error = "不同样本共用了同一 WAV 路径，请核对编号映射"
-                    self.errors[used_paths[candidate]] = error
-                    self.errors[sample_id] = error
-                    continue
-                used_paths[candidate] = sample_id
-                self.errors[sample_id] = verified_audio(candidate)
-                if not self.errors[sample_id]:
-                    self.digests[sample_id] = audio_digest(candidate)
-                    self.stats[sample_id] = self.signature(candidate)
-        if not self.rows:
-            raise ReviewError("采录清单为空")
+                    candidate = None
+            if candidate is None:
+                self.errors[sample_id] = "音频路径须为项目目录内的相对 WAV 路径"
+                continue
+            self.paths[sample_id] = candidate
+            if candidate in used_paths:
+                error = "不同样本共用了同一 WAV 路径，请核对编号映射"
+                self.errors[used_paths[candidate]] = error
+                self.errors[sample_id] = error
+                continue
+            used_paths[candidate] = sample_id
+            self.errors[sample_id] = verified_audio(candidate)
+            if not self.errors[sample_id]:
+                self.digests[sample_id] = audio_digest(candidate)
+                self.stats[sample_id] = self.signature(candidate)
         self.directory = self.root / ".review"
         self.directory.mkdir(mode=0o700, exist_ok=True)
         self.dbpath = self.directory / "review.sqlite3"

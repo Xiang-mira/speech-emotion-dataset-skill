@@ -1,0 +1,167 @@
+import csv
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+import wave
+
+from test_pipeline import ROOT, csv_file, invoke_pipeline, pipeline
+from test_review import ReviewError, ReviewStore
+
+
+class DatasetJsonTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.project = Path(temp.name)
+        self.path = self.project / "dataset.json"
+        self.final_csv = self.project / "final.csv"
+        self.final_json = self.project / "dataset.final.json"
+        self.profile = self.project / "profile.json"
+        self.manifest = self.project / "manifest.jsonl"
+        fixture = ROOT / "evals" / "fixtures" / "parcel-and-family-travel"
+        _, rows = pipeline.read_csv(fixture / "collection.csv", pipeline.PLAN_FIELDS)
+        config = pipeline.read_json(fixture / "config.json")
+        config["scene_label_quotas"] = {
+            "包裹送达": {"中性": 2, "开心": 1, "惊讶": 1},
+            "家人出行": {"中性": 2, "开心": 1, "悲伤": 1},
+        }
+        config["scene_pair_combinations"] = {
+            "包裹送达": [["开心", "惊讶"]],
+            "家人出行": [["开心", "悲伤"]],
+        }
+        self.document = {
+            "schema_version": 1, "dataset_id": "parcel-travel-test",
+            "metadata": {"title": "家庭陪伴语音评测", "objective": "评测场景内语气区分"},
+            "config": config, "samples": rows,
+        }
+        self.save_dataset()
+
+    def save_dataset(self):
+        self.path.write_text(json.dumps(self.document, ensure_ascii=False), encoding="utf-8")
+
+    def command(self, name, *options):
+        return invoke_pipeline([name, "--project", str(self.project), *map(str, options)])
+
+    def write_wavs(self):
+        for row in self.document["samples"]:
+            path = self.project / row["audio"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with wave.open(str(path), "wb") as audio:
+                audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                audio.writeframes(b"\x01\x00" * 80)
+
+    def test_draft_check_and_scene_assignment(self):
+        status, report = self.command("check")
+        self.assertEqual(status, 0, report["errors"])
+        self.assertEqual((report["records"], report["unique_texts"], report["pairs"]), (8, 6, 2))
+        self.assertEqual(report["scene_intended_counts"], self.document["config"]["scene_label_quotas"])
+        self.assertNotIn("readable_audio", report)
+
+        rows = self.document["samples"]
+        surprised = next(row for row in rows if row["intended_label"] == "惊讶")
+        sad = next(row for row in rows if row["intended_label"] == "悲伤")
+        surprised["intended_label"], sad["intended_label"] = sad["intended_label"], surprised["intended_label"]
+        self.save_dataset()
+        status, report = self.command("check")
+        self.assertEqual(status, 1)
+        self.assertEqual((report["records"], report["unique_texts"], report["pairs"]), (8, 6, 2))
+        scene_quotas = [issue for issue in report["errors"] if issue["detail"].startswith("scene_label_quotas.")]
+        self.assertEqual(len(scene_quotas), 2)
+        self.assertTrue(all(len(issue["sample_ids"]) == 4 for issue in scene_quotas))
+        self.assertEqual(sum(issue["code"] == "scene_pair_combinations" for issue in report["errors"]), 2)
+
+        surprised["scene"] = "家人出行"
+        self.save_dataset()
+        self.assertIn("pair_scene", {issue["code"] for issue in self.command("check")[1]["errors"]})
+
+    def test_invalid_json_takes_precedence_over_legacy_and_rejects_prefilled_gold(self):
+        csv_file(self.project / "collection.csv", pipeline.PLAN_FIELDS, self.document["samples"])
+        (self.project / "config.json").write_text(json.dumps(self.document["config"]), encoding="utf-8")
+        self.path.write_text('{"schema_version":1, "schema_version":2}', encoding="utf-8")
+        status, report = self.command("check")
+        self.assertEqual(status, 1)
+        self.assertIn("duplicate JSON key", report["errors"][0]["detail"])
+        with self.assertRaises(ReviewError):
+            ReviewStore(self.project)
+
+        self.document["samples"][0]["human_label"] = self.document["samples"][0]["intended_label"]
+        self.save_dataset()
+        status, report = self.command("check")
+        self.assertEqual(status, 1)
+        self.assertIn("samples[0].human_label", report["errors"][0]["detail"])
+
+    def test_existing_pair_needs_source_ids_without_reading_presets(self):
+        self.document["samples"] = [row for row in self.document["samples"] if row["pair_id"] == "P01"]
+        for row in self.document["samples"]:
+            row.update(intended_label="", cue="", source_id=f"source-{row['sample_id']}")
+        self.document["config"] = {
+            "labels": ["开心", "惊讶"],
+            "existing_recording_groups": ["包裹对照"],
+            "pair_groups": ["包裹对照"],
+        }
+        self.save_dataset()
+        status, report = self.command("check")
+        self.assertEqual(status, 0, report["errors"])
+        self.assertEqual(report["pairs"], 1)
+
+        del self.document["samples"][0]["source_id"]
+        self.save_dataset()
+        status, report = self.command("check")
+        self.assertEqual(status, 1)
+        self.assertEqual([issue["code"] for issue in report["errors"]], ["source_unconfirmed"])
+
+    def test_review_finalize_and_export_from_embedded_annotations(self):
+        self.write_wavs()
+        store = ReviewStore(self.project)
+        votes = [{"sample_id": row["sample_id"], "label": row["intended_label"],
+                  "quality": "pass", "note": ""} for row in self.document["samples"]]
+        opposite = {"开心": "惊讶", "惊讶": "开心"}
+        for vote in votes:
+            if vote["sample_id"] in {"H003", "H004"}:
+                vote["label"] = opposite[vote["label"]]
+        for reviewer in ("r1", "r2"):
+            store.vote(reviewer, votes)
+            store.finish(reviewer)
+        fields, judgments = store.export("r1")
+        csv_file(self.final_csv, fields, judgments)
+
+        status, report = self.command("finalize", "--final", self.final_csv)
+        self.assertEqual(status, 0, report["errors"])
+        self.assertEqual(report["finalized"], 8)
+        final = pipeline.read_dataset(self.final_json)
+        self.assertEqual(final["samples"], self.document["samples"])
+        self.assertEqual(final["annotation_source"]["sha256"],
+                         hashlib.sha256(self.final_csv.read_bytes()).hexdigest())
+        annotations = {row["sample_id"]: row for row in final["annotations"]}
+        self.assertEqual(annotations["H003"]["human_label"], "惊讶")
+        self.assertIs(annotations["H003"]["initial_disagreement"], False)
+        self.assertEqual(self.command("check", "--dataset", self.final_json)[0], 0)
+
+        self.profile.write_text(json.dumps({"fields": {
+            "id": "sample_id", "wav": "audio", "gold": "human_label", "target": "intended_label",
+        }}), encoding="utf-8")
+        status, report = self.command("export", "--dataset", self.final_json, "--profile", self.profile,
+                                      "--out", self.manifest)
+        self.assertEqual(status, 0, report["errors"])
+        actual = {row["id"]: row for row in pipeline.read_jsonl(self.manifest)}
+        self.assertEqual(actual["H003"]["gold"], "惊讶")
+        self.assertEqual(actual["H003"]["target"], "开心")
+
+        previous = self.final_json.read_bytes()
+        csv_file(self.final_csv, fields, judgments[:-1])
+        status, report = self.command("finalize", "--final", self.final_csv)
+        self.assertEqual(status, 1)
+        self.assertIn("missing_final", {issue["code"] for issue in report["errors"]})
+        self.assertEqual(self.final_json.read_bytes(), previous)
+
+    def test_recording_csv_uses_utf8_bom_and_excludes_gold(self):
+        destination = self.project / "recording-list.csv"
+        status, report = self.command("recording-list", "--out", destination)
+        self.assertEqual(status, 0, report["errors"])
+        self.assertEqual(report["exported"], 8)
+        self.assertTrue(destination.read_bytes().startswith(b"\xef\xbb\xbf"))
+        with destination.open(encoding="utf-8-sig", newline="") as source:
+            rows = list(csv.DictReader(source))
+        self.assertEqual(rows, self.document["samples"])

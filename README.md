@@ -1,16 +1,16 @@
 # 语音情绪评测集构建与听审
 
-把想检验的问题告诉 `speech-emotion-dataset`，即可生成逐条可录的清单。已有录音或人工定稿时，也可以从相应阶段开始。
+把想检验的问题告诉 `speech-emotion-dataset`，即可生成包含录制文本、语气提示和配额的 `dataset.json`。用离线检测器复核场景覆盖和同句配对，听审完成后产出带人工金标的 `dataset.final.json`。
 
-[首次安装](#首次安装与使用) · [试用听审网页](review/README.md) · [导出评分清单](#使用自己的录音和定稿)
+[首次安装](#首次安装与使用) · [下载离线检测器](skills/speech-emotion-dataset/assets/speech_emotion_dataset_inspector.html?raw=true) · [下载六条示例 JSON](examples/home-recording-list/dataset.json?raw=true) · [双人听审说明](review/README.md)
 
 ## 工作流程
 
-按手头的材料选择起点。只需要采录清单时，完成「采录设计」即可开始录音。
+按手头的材料选择起点。采录阶段可先检查 JSON，再分派录音。定稿阶段可复用同一检测器核对人工金标。
 
 <picture>
   <source media="(max-width: 650px)" srcset="./docs/workflow-mobile.svg">
-  <img src="./docs/workflow.svg" alt="语音情绪评测工作流。需求生成待录清单。WAV 和编号清单经双人独立听审及分歧复核产生人工金标。人工定稿与对应 WAV 按接收要求导出评分清单。">
+  <img src="./docs/workflow.svg" alt="语音情绪评测工作流。按业务需求生成待录 JSON，用离线检测器核查。WAV 经双人独立听审及分歧复核，生成定稿 JSON。再按接收要求导出评分清单。">
 </picture>
 
 [查看大图](docs/workflow.svg) · [查看 Mermaid 源图](docs/workflow.mmd)
@@ -21,7 +21,7 @@
 
 > 想测家庭语音助手能否区分平静表达和带情绪的表达。灯光状态和物品位置各做一条中性，再各做一组同人同句的开心、惊讶对照。
 
-**生成的采录清单**共 6 条。每个场景先列一条中性表达，接着列出 A、B 两种读法，便于对照同一句话怎样读出不同的情绪。
+**生成的采录 JSON**共 6 条任务。每个场景先列一条中性表达，接着列出 A、B 两种读法，便于对照同一句话怎样读出不同的情绪。
 
 ### 场景一 · 灯光状态
 
@@ -41,7 +41,7 @@
 
 录制人只读“录制文本”列。每个配对编号对应两条录音，由同一人逐字读同一句话。例如，P01 的两条分别保存为 `L02A.wav` 和 `L02B.wav`。两条中性样本各用独立原文，因此这批共有 **4 段原文、2 组对照**。表中的情绪是朗读预设，人工金标在听审后确定。
 
-[下载这 6 条的 Excel 清单](examples/home-recording-list/家庭语音助手采录清单.xlsx?raw=true) · [原始 CSV](examples/home-recording-list/collection.csv) · [配额配置](examples/home-recording-list/config.json) · [录制说明](examples/home-recording-list/README.md)
+[查看示例 JSON](examples/home-recording-list/dataset.json) · [下载这 6 条的 Excel 清单](examples/home-recording-list/家庭语音助手采录清单.xlsx?raw=true) · [录制说明](examples/home-recording-list/README.md)
 
 ## 首次安装与使用
 
@@ -61,25 +61,34 @@
 $skill-installer 请从 https://github.com/Xiang-mira/speech-emotion-dataset-skill/tree/main/skills/speech-emotion-dataset 安装到当前项目。使用安装器的 --dest .agents/skills 参数，安装后读取 .agents/skills/speech-emotion-dataset/SKILL.md，确认名称是 speech-emotion-dataset。
 ```
 
-安装后应能在**自己的项目文件夹**中找到 `.agents/skills/speech-emotion-dataset/SKILL.md`。已安装旧版的项目也可使用上面的命令安装新版，然后在同一项目开一个新对话，用 `$speech-emotion-dataset` 发送需求。
+安装后应能在**自己的项目文件夹**中找到 `.agents/skills/speech-emotion-dataset/SKILL.md`。如果已安装同名旧版，先把旧的 `speech-emotion-dataset` 文件夹移到 `.agents/skills/` 之外备份，再运行上面的安装命令。在同一项目开一个新对话，用 `$speech-emotion-dataset` 发送需求。
 
 **手动安装。** 如果对话内安装失败，或项目里找不到上述文件，可以在本仓库首页选择 **Code → Download ZIP** 并解压。在自己的项目文件夹中新建 `.agents` 文件夹，再在里面新建 `skills` 文件夹。把解压目录中的 `skills/speech-emotion-dataset` 整个复制进去，确认入口路径与上面一致。若新对话仍找不到技能，重启 Codex 后重新打开这个项目。[Codex 技能使用说明](https://developers.openai.com/codex/skills/)
 
-### 3. 一句话生成第一份清单
+### 3. 一句话生成第一份 JSON
 
 将下面整行复制到新对话。开头的 `$speech-emotion-dataset` 指定已安装的技能，后半句写自己的场景、情绪与数量。
 
-> $speech-emotion-dataset 请在本项目的 my-first-eval 目录生成家庭语音助手采录清单，灯光状态和物品位置各一条中性，再各做一组同人同句的开心、惊讶对照，写好录制文本和表演提示，并核验配额与配对。
+> $speech-emotion-dataset 请在本项目的 my-first-eval 目录生成家庭语音助手采录数据 dataset.json。灯光状态和物品位置各一条中性，再各做一组同人同句的开心、惊讶对照，写好录制文本和表演提示，并核验配额与配对。
 
-完成后，在项目中打开 `my-first-eval/collection.csv`，每行就是一条录制任务。录制人只读 `text`，按 `intended_label` 的语气和 `cue` 的提示表演，再按 `audio` 给出的路径保存 WAV。相同 `pair_id` 的两行由同一人录制。Excel 中若出现中文乱码，可用「数据 → 自文本/CSV」按 UTF-8 导入。同目录的 `config.json` 记录这次需求的标签与配额。
+完成后，将 `my-first-eval/dataset.json` 拖入离线检测器。打开样本详情可查看录制文本、表演提示和 WAV 文件名。需要分派录制任务时，可用下方的 `recording-list` 命令导出 Excel 可打开的 CSV。
 
 需要自行复验时，在 `voice-eval-work` 项目根目录运行下面的命令。macOS 或 Linux 将开头的 `py -3` 换为 `python3`。
 
 ```sh
 py -3 .agents/skills/speech-emotion-dataset/scripts/pipeline.py check --project my-first-eval
+py -3 .agents/skills/speech-emotion-dataset/scripts/pipeline.py recording-list --project my-first-eval --out my-first-eval/recording-list.csv
 ```
 
 对上面的示例，核验应返回 `ok: true`、`records: 6`、`unique_texts: 4`、`pairs: 2`。换需求后，分别对照新配额检查任务数、不同文本数和配对组数。例如每个场景再加一条独立的中性表达，三项就变成 8、6、2。录制前即可完成这一步。拿到 WAV 后，如需组织双人听审，再按下一节启动网页。
+
+## 使用离线检测器
+
+从仓库下载 HTML 文件，在浏览器中双击打开。如果 GitHub 显示 HTML 源码，下载仓库 ZIP 并解压，打开 `skills/speech-emotion-dataset/assets/speech_emotion_dataset_inspector.html`。安装 Skill 后也可以在项目的 `.agents/skills/` 下找到同名目录和文件。选择或拖入采录 JSON 或定稿 JSON，所有文件都在本机浏览器内处理。
+
+- 看场景与情绪的目标、实际条数和缺口。点问题定位样本，查看 A/B 原文、语气提示和编号。
+- 审核录制文本的自然度与可演性。成对样本按整组检查，可导出带样本编号的审核记录。
+- 已有音频时，可选择含 WAV 的项目文件夹，按相对路径匹配后在页面试听。只导入 JSON 时，音频实物显示为未核验。正式音质和人工金标由音频检查与双人听审确认。
 
 ## 试用听审网页
 
@@ -99,17 +108,20 @@ python run.py demo
 
 | 现有材料 | 操作 | 交付结果 |
 |---|---|---|
-| 业务需求、候选句或旧表 | 用技能生成场景、录制文本及配额，逐组核验 | 覆盖设计、采录清单、配置和核验结果 |
-| 录音和编号清单 | 准备 `collection.csv`、`config.json` 和相对路径对应的 WAV，运行 `python run.py review --project 项目目录` | 初审原判、分歧、复核结论及审计记录 |
-| 人工定稿和对应录音 | 确认版本与质量依据，配置字段和标签映射，导出 JSONL | 评分清单、配套 WAV 和回读核验结果 |
+| 业务需求、候选句或旧表 | 用 Skill 生成并核验数据集 JSON | `dataset.json` 和核验结果 |
+| 采录 JSON 和对应 WAV | 运行 `python run.py review --project 项目目录` | 初审原判、分歧、复核结论及审计记录 |
+| 已审定标签和对应 WAV | 用 `finalize` 核验并写出定稿，按接收端映射导出 | `dataset.final.json`。送评时附评分 JSONL、WAV 和回读核验结果 |
 
-以下命令以双人演示为例。将网页下载的定稿清单保存为 `work/demo/final.csv` 后运行：
+将听审网页下载的 `final.csv` 放到项目目录。下面以 `my-project` 为例，使用接收端提供的配置替换 `examples/demo/profile.json`。
 
 ```sh
-python skills/speech-emotion-dataset/scripts/pipeline.py check --project work/demo
-python skills/speech-emotion-dataset/scripts/pipeline.py audio --project work/demo
-python skills/speech-emotion-dataset/scripts/pipeline.py export --project work/demo --final work/demo/final.csv --profile examples/demo/profile.json --out work/demo/manifest.jsonl
+python skills/speech-emotion-dataset/scripts/pipeline.py check --project my-project
+python skills/speech-emotion-dataset/scripts/pipeline.py audio --project my-project
+python skills/speech-emotion-dataset/scripts/pipeline.py finalize --project my-project --final my-project/final.csv
+python skills/speech-emotion-dataset/scripts/pipeline.py export --project my-project --dataset my-project/dataset.final.json --profile examples/demo/profile.json --out my-project/manifest.jsonl
 ```
+
+旧版 `collection.csv` 与 `config.json` 项目也可继续听审，并用 `export --final` 指定独立的人工定稿 CSV。新项目优先使用 `dataset.json`。
 
 接收端字段、标签和音频要求可按实际协议设置。[七类 WAV 映射示例](examples/profiles/seven-label-wav.json)要求单条不超过 30 秒，并对多声道文件指定语音通道。通用采录阶段的时长以本轮需求为准。
 

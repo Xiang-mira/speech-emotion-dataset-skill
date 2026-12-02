@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "dataset_id": "parcel-and-family-travel",
+  "metadata": {
+    "title": "包裹送达与家人出行",
+    "objective": "检验两个场景的平静表达，以及包裹送达的开心／惊讶和家人出行的开心／悲伤能否被区分。"
+  },
+  "config": {
+    "labels": [
+      "中性",
+      "开心",
+      "惊讶",
+      "悲伤"
+    ],
+    "total_quota": 8,
+    "group_quotas": {
+      "包裹中性": 2,
+      "包裹对照": 2,
+      "出行中性": 2,
+      "出行对照": 2
+    },
+    "scene_quotas": {
+      "包裹送达": 4,
+      "家人出行": 4
+    },
+    "label_quotas": {
+      "包裹中性": {
+        "中性": 2
+      },
+      "包裹对照": {
+        "开心": 1,
+        "惊讶": 1
+      },
+      "出行中性": {
+        "中性": 2
+      },
+      "出行对照": {
+        "开心": 1,
+        "悲伤": 1
+      }
+    },
+    "new_recording_groups": [
+      "包裹中性",
+      "包裹对照",
+      "出行中性",
+      "出行对照"
+    ],
+    "pair_groups": [
+      "包裹对照",
+      "出行对照"
+    ],
+    "pair_combinations": [
+      [
+        "开心",
+        "惊讶"
+      ],
+      [
+        "开心",
+        "悲伤"
+      ]
+    ],
+    "forbid_label_words": true,
+    "check_cue_quotes": true,
+    "scene_label_quotas": {
+      "包裹送达": {
+        "中性": 2,
+        "开心": 1,
+        "惊讶": 1,
+        "悲伤": 0
+      },
+      "家人出行": {
+        "中性": 2,
+        "开心": 1,
+        "惊讶": 0,
+        "悲伤": 1
+      }
+    },
+    "scene_pair_combinations": {
+      "包裹送达": [
+        [
+          "开心",
+          "惊讶"
+        ]
+      ],
+      "家人出行": [
+        [
+          "开心",
+          "悲伤"
+        ]
+      ]
+    }
+  },
+  "samples": [
+    {
+      "sample_id": "H001",
+      "scene": "包裹送达",
+      "group": "包裹中性",
+      "speaker_id": "S01",
+      "text": "帮我查一下快递放在哪儿了。",
+      "intended_label": "中性",
+      "cue": "回家后想找取件位置。像平时查信息一样发问，“哪儿”略重，句尾自然收住。",
+      "pair_id": "",
+      "audio": "audio/H001.wav"
+    },
+    {
+      "sample_id": "H002",
+      "scene": "包裹送达",
+      "group": "包裹中性",
+      "speaker_id": "S02",
+      "text": "告诉爸爸，门口的包裹我拿进来了。",
+      "intended_label": "中性",
+      "cue": "顺手让助手代传一句话。在“爸爸”后轻停一下，后半句保持日常音量。",
+      "pair_id": "",
+      "audio": "audio/H002.wav"
+    },
+    {
+      "sample_id": "H003",
+      "scene": "包裹送达",
+      "group": "包裹对照",
+      "speaker_id": "S01",
+      "text": "给妹妹的包裹到了。",
+      "intended_label": "开心",
+      "cue": "妹妹的生日礼物赶上了。先带着笑意说“给妹妹的”，一口气接到句末，让“到了”听起来轻快。",
+      "pair_id": "P01",
+      "audio": "audio/H003.wav"
+    },
+    {
+      "sample_id": "H004",
+      "scene": "包裹送达",
+      "group": "包裹对照",
+      "speaker_id": "S01",
+      "text": "给妹妹的包裹到了。",
+      "intended_label": "惊讶",
+      "cue": "原以为明天才送，刚听见门铃。前半句像在核对是谁的，略停一拍，再把“到了”说得短促、清楚。",
+      "pair_id": "P01",
+      "audio": "audio/H004.wav"
+    },
+    {
+      "sample_id": "H005",
+      "scene": "家人出行",
+      "group": "出行中性",
+      "speaker_id": "S02",
+      "text": "帮我看一下爸爸那趟车几点开。",
+      "intended_label": "中性",
+      "cue": "安排送站时间，随口查询。自然读清“几点”，按平时查车次的速度说完。",
+      "pair_id": "",
+      "audio": "audio/H005.wav"
+    },
+    {
+      "sample_id": "H006",
+      "scene": "家人出行",
+      "group": "出行中性",
+      "speaker_id": "S01",
+      "text": "妈妈坐地铁走了，把接送提醒取消吧。",
+      "intended_label": "中性",
+      "cue": "原本要开车接人，行程已经调整。“走了”后换口气，接着平声交代要取消的提醒。",
+      "pair_id": "",
+      "audio": "audio/H006.wav"
+    },
+    {
+      "sample_id": "H007",
+      "scene": "家人出行",
+      "group": "出行对照",
+      "speaker_id": "S02",
+      "text": "姐姐上车了。",
+      "intended_label": "开心",
+      "cue": "姐姐盼了很久的旅行终于成行。想象自己在窗边朝她挥手，带笑连着说完，把“上车了”读得轻快。",
+      "pair_id": "P02",
+      "audio": "audio/H007.wav"
+    },
+    {
+      "sample_id": "H008",
+      "scene": "家人出行",
+      "group": "出行对照",
+      "speaker_id": "S02",
+      "text": "姐姐上车了。",
+      "intended_label": "悲伤",
+      "cue": "送别将要去外地长住的姐姐。轻轻叫出“姐姐”，停一小拍，再放慢说“上车了”，把尾音收轻。",
+      "pair_id": "P02",
+      "audio": "audio/H008.wav"
+    }
+  ]
+}
