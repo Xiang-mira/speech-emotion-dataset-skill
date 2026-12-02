@@ -108,7 +108,7 @@
     .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
     .field { display: grid; gap: 4px; min-width: 115px; color: var(--muted); font-size: 13px; }
     .field.grow { flex: 1 1 210px; }
-    .field input, .field select, .field textarea { width: 100%; min-width: 0; border: 1px solid #afc7b6; border-radius: 7px; background: #fff; padding: 7px 8px; font-size: 14px; color: var(--ink); }
+    .field input, .field select, .field textarea, .audit-size-method input[type="number"] { width: 100%; min-width: 0; border: 1px solid #afc7b6; border-radius: 7px; background: #fff; padding: 7px 8px; font-size: 14px; color: var(--ink); }
     .field input[type="number"] { width: 125px; }
     .field textarea { resize: vertical; }
     .sample-layout { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 2.3fr); gap: 14px; align-items: start; }
@@ -147,7 +147,14 @@
     .audit-options { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fcfefb; }
     .audit-options h3 { margin: 0 0 8px; }
     .audit-options .toolbar:last-child, .audit-options p:last-child { margin-bottom: 0; }
-    #audit-count { width: 7rem; }
+    .audit-size-method, .audit-presets { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .audit-size-method + .audit-size-method { margin-top: 8px; }
+    .audit-choice { display: inline-flex; align-items: center; gap: 4px; min-width: 5rem; }
+    .audit-choice input { accent-color: var(--green); }
+    .audit-presets .btn { padding: 4px 9px; }
+    .audit-presets .btn[aria-pressed="true"] { color: var(--green-dark); background: var(--pale); border-color: var(--green); }
+    #audit-count, #audit-percent { width: 7rem; }
+    #audit-estimate { color: var(--green-dark); font-weight: 650; }
     .audit-unit-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .audit-unit-actions h4 { margin: 0; }
     .audit-item { border: 1px solid var(--line); border-radius: 8px; background: #fcfefb; }
@@ -263,9 +270,25 @@
             <label class="field">朗读预设<select id="audit-label"></select></label>
           </div>
           <p id="audit-candidates" class="muted small" role="status"></p>
+          <div class="audit-size-method">
+            <label class="audit-choice"><input type="radio" name="audit-size" id="audit-by-percent">按比例</label>
+            <div class="audit-presets" role="group" aria-label="快捷比例">
+              <button type="button" class="btn" data-audit-percent="10" aria-pressed="false">10%</button>
+              <button type="button" class="btn" data-audit-percent="20" aria-pressed="false">20%</button>
+              <button type="button" class="btn" data-audit-percent="30" aria-pressed="false">30%</button>
+              <button type="button" class="btn" data-audit-percent="50" aria-pressed="false">50%</button>
+              <button type="button" class="btn" data-audit-percent="100" aria-pressed="false">100%</button>
+            </div>
+            <input type="number" id="audit-percent" min="0" max="100" step="any" placeholder="自填 %" aria-label="自定义比例（%）" required>
+          </div>
+          <div class="audit-size-method">
+            <label class="audit-choice"><input type="radio" name="audit-size" id="audit-by-count" checked>按数量</label>
+            <input type="number" id="audit-count" min="1" step="1" value="5" aria-label="抽取单元数" required>
+            <span class="small">个单元</span>
+          </div>
+          <p id="audit-estimate" class="small" role="status"></p>
           <div class="toolbar">
-            <label class="field">随机抽取（单元）<input type="number" id="audit-count" min="1" step="1" value="5" required></label>
-            <button type="button" class="btn primary" id="audit-random" disabled>随机加入</button>
+            <button type="button" class="btn primary" id="audit-random" disabled>加入抽检清单</button>
             <button type="button" class="btn" id="audit-add-all" disabled>加入全部符合项</button>
             <button type="button" class="btn" id="pick-audit">前往对话材料选择</button>
           </div>
@@ -624,6 +647,7 @@
       batchId:null, batchLoad:0, statusLoad:0, batchStatus:null, zipPreview:null, archiveBusy:false};
     const filters = ["search","scene-filter","group-filter","speaker-filter","label-filter","pair-filter","issue-filter"];
     const auditFilters = ["audit-scope","audit-scene","audit-group","audit-label"];
+    const auditPresets = [...document.querySelectorAll("[data-audit-percent]")];
     function node(tag, text, className) {
       const element = document.createElement(tag);
       if (text !== undefined) element.textContent = String(text);
@@ -1172,16 +1196,33 @@
             && (!issues || issues.has(row.index)));
       });
     }
+    function auditRequestedCount(candidateCount) {
+      const byPercent = $("audit-by-percent").checked;
+      const field = $(byPercent ? "audit-percent" : "audit-count");
+      const value = field.valueAsNumber;
+      if (!field.validity.valid || !(value > 0)) return null;
+      return byPercent ? Math.max(1,Math.round(candidateCount * value / 100)) : value;
+    }
     function renderAuditOptions() {
       $("audit-options").hidden = Boolean(state.releasedBatch);
       if (state.releasedBatch) return;
       const candidates = auditCandidates();
       const rows = candidates.reduce((sum,unit) => sum + unit.members.length,0);
-      const count = $("audit-count");
-      $("audit-candidates").textContent = candidates.length + " 个可选单元，共 " + rows + " 条样本。"
-        + (candidates.length && count.validity.valid && count.valueAsNumber > candidates.length
-          ? "候选不足时，随机加入全部候选。" : "");
-      $("audit-random").disabled = !candidates.length || !count.validity.valid;
+      const byPercent = $("audit-by-percent").checked;
+      const percent = $("audit-percent").valueAsNumber;
+      for (const preset of auditPresets) {
+        preset.setAttribute("aria-pressed",String(byPercent && percent === Number(preset.dataset.auditPercent)));
+      }
+      const requested = auditRequestedCount(candidates.length);
+      const limit = Math.min(requested ?? 0,candidates.length);
+      $("audit-candidates").textContent = candidates.length + " 个可选单元，共 " + rows + " 条样本。";
+      let estimate = "预计随机加入 " + limit + " 个单元。";
+      if (!candidates.length) estimate = "预计加入 0 个单元，请调整筛选范围。";
+      else if (requested === null) estimate = byPercent ? "请输入大于 0 且不超过 100 的比例。" : "请输入大于 0 的整数。";
+      else if (requested > candidates.length) estimate = "候选不足，预计加入全部 " + limit + " 个单元。";
+      else if (limit === candidates.length) estimate = "预计加入全部 " + limit + " 个单元。";
+      $("audit-estimate").textContent = estimate;
+      $("audit-random").disabled = !limit;
       $("audit-add-all").disabled = !candidates.length;
     }
     function addAuditCandidates(randomly) {
@@ -1189,9 +1230,9 @@
       const candidates = auditCandidates();
       if (!candidates.length) return;
       if (randomly) {
-        const count = $("audit-count");
-        if (!count.validity.valid) return;
-        const limit = Math.min(count.valueAsNumber,candidates.length);
+        const requested = auditRequestedCount(candidates.length);
+        if (requested === null) return;
+        const limit = Math.min(requested,candidates.length);
         for (let index = 0; index < limit; index++) {
           const next = index + Math.floor(Math.random() * (candidates.length - index));
           [candidates[index],candidates[next]] = [candidates[next],candidates[index]];
@@ -1915,6 +1956,8 @@
       populateSelect("audit-label",all(loaded.labels,loaded.rows.map(row => row.intended_label).filter(Boolean)),"全部预设");
       if (loaded.rows.some(row => !row.intended_label)) $("audit-label").append(new Option("无朗读预设","__without_preset__"));
       $("audit-scope").value = "";
+      $("audit-by-count").checked = true;
+      $("audit-percent").value = "";
       $("audit-count").value = "5";
       resetFilters();
       restoreAudit(managed?.audit);
@@ -2023,7 +2066,19 @@
     });
     $("pick-audit").addEventListener("click",() => showTab("samples"));
     for (const id of auditFilters) $(id).addEventListener("change",renderAuditOptions);
-    $("audit-count").addEventListener("input",renderAuditOptions);
+    for (const mode of ["count","percent"]) {
+      const choice = $("audit-by-" + mode);
+      choice.addEventListener("change",renderAuditOptions);
+      $("audit-" + mode).addEventListener("input",() => {
+        choice.checked = true;
+        renderAuditOptions();
+      });
+    }
+    for (const preset of auditPresets) preset.addEventListener("click",() => {
+      $("audit-by-percent").checked = true;
+      $("audit-percent").value = preset.dataset.auditPercent;
+      renderAuditOptions();
+    });
     $("audit-random").addEventListener("click",() => addAuditCandidates(true));
     $("audit-add-all").addEventListener("click",() => addAuditCandidates(false));
     $("download-report").addEventListener("click",downloadReport);
