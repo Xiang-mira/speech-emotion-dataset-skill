@@ -8,12 +8,14 @@
   <style>
     :root {
       color-scheme: light;
-      --paper: #f4f7f2;
+      --paper: #f2f6f1;
       --card: #fff;
       --ink: #17372d;
       --muted: #486255;
       --green: #18543f;
       --green-dark: #103e30;
+      --chart-accent: #377d5b;
+      --chart-track: #e3ede5;
       --pale: #e6f2e7;
       --line: #d3e0d5;
       --warn: #784909;
@@ -32,12 +34,12 @@
     h2 { margin-bottom: 12px; font-size: 23px; line-height: 1.3; }
     h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.4; }
     p { margin-bottom: 12px; overflow-wrap: anywhere; }
-    .wrap { width: min(1440px, calc(100% - 44px)); margin: auto; }
+    .wrap { width: min(1280px, calc(100% - 48px)); margin: auto; }
     .masthead { background: var(--green-dark); color: #f4fff5; }
-    .hero { padding: 14px 0; display: flex; align-items: center; gap: 12px; }
+    .hero { padding: 12px 0; display: flex; align-items: center; gap: 11px; }
     .workspace-switch { margin-left: auto; color: #ecfaef; text-underline-offset: 4px; white-space: nowrap; }
     .workspace-switch:focus-visible { outline: 3px solid #c0e9c5; outline-offset: 4px; }
-    .wave { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 35px; height: 31px; border: 1px solid #8cb49d; border-radius: 8px; }
+    .wave { display: inline-flex; flex: 0 0 35px; align-items: center; justify-content: center; gap: 3px; width: 35px; height: 31px; border: 1px solid #8cb49d; border-radius: 8px; }
     .wave i { width: 3px; height: 11px; border-radius: 3px; background: #c0e9c5; }
     .wave i:nth-child(2), .wave i:nth-child(4) { height: 16px; }
     .wave i:nth-child(3) { height: 21px; }
@@ -47,7 +49,7 @@
     .drop h2 { margin-bottom: 2px; font-size: 18px; }
     .muted { color: var(--muted); }
     .drop p { margin-bottom: 0; }
-    .dataset-loaded .drop { padding: 10px 14px; gap: 10px; border-style: solid; }
+    .dataset-loaded .drop { padding: 8px 12px; gap: 10px; border: 1px solid var(--line); background: var(--card); }
     .dataset-loaded .drop > div:first-child { min-width: 0; }
     .dataset-loaded .drop h2 { font-size: 15px; overflow-wrap: anywhere; }
     .dataset-loaded #status:not(.error) { display: none; }
@@ -61,43 +63,35 @@
     .small { font-size: 13px; }
     .notice { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--pale); color: var(--green-dark); white-space: pre-wrap; overflow-wrap: anywhere; }
     .notice.error { background: var(--error-bg); color: var(--error); }
-    .dataset { margin: 25px 0 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .dataset { margin: 22px 0 15px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
     .dataset h2 { margin-bottom: 5px; overflow-wrap: anywhere; }
     .dataset p { margin-bottom: 0; }
-    .dataset-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+    .dataset-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; font-variant-numeric: tabular-nums; }
     .dataset-meta progress { accent-color: var(--green); width: 62px; height: 9px; }
     .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--pale); color: var(--green-dark); font-weight: 650; font-size: 13px; }
     .badge.error { background: var(--error-bg); color: var(--error); }
     .badge.warn { background: var(--warn-bg); color: var(--warn); }
-    .tabbar { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 19px; }
-    .tab { padding: 10px 13px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; }
-    .tab[aria-selected="true"] { color: var(--green-dark); border-bottom-color: var(--green); }
+    .tabbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 7px; margin-bottom: 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
+    .tab { padding: 7px 13px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-weight: 650; }
+    .tab[aria-selected="true"] { color: var(--green-dark); background: var(--pale); border-color: #c0d7c6; }
     .tab:hover { background: var(--pale); }
     .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    .core-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 10px; }
+    .core-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
     .metric, .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 17px; min-width: 0; }
-    .metric strong { display: block; font: 770 30px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--green); }
+    .metric strong { display: block; font: 770 clamp(23px, 3vw, 34px)/1.18 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--green); }
     .metric span { color: var(--muted); }
     .metric-note { display: block; margin-top: 4px; }
     .overview-title { margin-bottom: 12px; }
-    .overview-title h2 { margin-bottom: 4px; }
-    .signals { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px 0; padding: 10px 0; margin: 0 0 13px; }
-    .signals > span { flex: 1 1 140px; padding: 0 12px; border-right: 1px solid var(--line); }
-    .signals > span:last-child { border-right: 0; }
-    .signals b { display: block; color: var(--green-dark); font-size: 16px; }
+    .overview-title h2 { margin-bottom: 4px; font-size: 22px; }
+    .overview-title p { margin: 0; }
     .health { margin-top: 15px; }
     .health details + details { border-top: 1px solid var(--line); }
     .health summary { cursor: pointer; padding: 9px 3px; }
     .health details[open] > div { margin: 0 3px 6px 14px; }
     .health summary strong { margin-right: 8px; }
-    .status-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; }
-    .status-bar p { margin: 0; }
-    .status-bar button { margin-left: auto; }
     .profile-controls { margin-top: 12px; }
     .profile-controls summary { cursor: pointer; }
     .profile-controls .toolbar { margin: 8px 0 0; }
-    .section-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 13px; }
-    .section-grid .wide { grid-column: 1 / -1; }
     .scroll { overflow: auto; }
     table { width: 100%; min-width: 390px; border-collapse: collapse; text-align: left; }
     th, td { border-bottom: 1px solid var(--line); vertical-align: top; padding: 9px 10px; overflow-wrap: anywhere; }
@@ -178,12 +172,66 @@
     .batch-part summary { cursor: pointer; font-weight: 650; }
     .archive-indicator { overflow-wrap: anywhere; }
     code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+    .overview-title, #health-check, .overview-detail, .material-unit { scroll-margin-top: 58px; }
+    .overview-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 18px; min-width: 0; padding: 11px 14px; border: 1px solid #ccded0; border-left: 4px solid var(--chart-accent); border-radius: 8px; background: #edf5ed; }
+    .overview-status[data-tone="warn"] { background: #fff8e9; border-color: #ecd6ae; border-left-color: #a46a20; }
+    .overview-status[data-tone="error"] { background: var(--error-bg); border-color: #edc9bf; border-left-color: var(--error); }
+    .overview-status-copy { min-width: 0; }
+    .overview-status-copy strong { display: block; font-size: 15px; }
+    .overview-status-copy p { margin: 2px 0 0; }
+    .overview-status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .overview-status-actions .btn { padding: 5px 10px; font-size: 13px; }
+    .overview-charts, .overview-checks { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .overview-checks { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); }
+    .overview-checks .health { margin-top: 0; }
+    .chart-card { min-width: 0; padding: 15px 17px; }
+    .chart-head { margin-bottom: 6px; }
+    .chart-head h3 { margin: 0; }
+    .chart-head p { margin: 2px 0 0; }
+    .chart-list { display: grid; gap: 2px; padding: 0; margin: 0; list-style: none; }
+    .chart-row { display: grid; grid-template-columns: minmax(75px,20%) minmax(18px,1fr) minmax(96px,21%); width: 100%; min-width: 0; align-items: center; column-gap: 10px; padding: 4px 5px; border: 0; border-radius: 5px; background: transparent; text-align: left; }
+    button.chart-row:hover { background: #edf5ee; }
+    .chart-label { font-weight: 620; overflow-wrap: anywhere; }
+    .chart-track { display: block; height: 8px; overflow: hidden; border-radius: 10px; background: var(--chart-track); }
+    .chart-fill { display: block; height: 100%; border-radius: inherit; background: var(--chart-accent); }
+    .chart-value { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .chart-value strong { min-width: 45px; text-align: right; }
+    .group-bars { margin-top: 12px; }
+    .group-bar-list { grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 4px 24px; }
+    .overview-detail { margin-top: 19px; }
+    .overview-detail > h3 { margin: 0 0 8px; font-size: 18px; }
+    .overview-disclosure { margin-bottom: 7px; padding: 0; }
+    .overview-disclosure > summary { position: relative; padding: 10px 14px 10px 33px; cursor: pointer; list-style: none; }
+    .overview-disclosure > summary::-webkit-details-marker, .health-rule > summary::-webkit-details-marker { display: none; }
+    .overview-disclosure > summary::before, .health-rule > summary::before { content: ""; position: absolute; left: 14px; top: 1.02em; width: 6px; height: 6px; border-right: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(-45deg); }
+    .overview-disclosure[open] > summary::before, .health-rule[open] > summary::before { transform: rotate(45deg); }
+    .overview-disclosure-title { font-weight: 700; }
+    .overview-disclosure-note { margin-left: 9px; }
+    .overview-disclosure .scroll { margin: 0 13px 12px; border: 1px solid var(--line); border-radius: 6px; }
+    .overview-disclosure .chart-card { margin: 0 13px 12px; padding: 11px 13px; max-width: 680px; background: #f9fbf8; }
+    .overview-disclosure th { background: var(--green); color: #f7fff8; }
+    .overview-disclosure th, .overview-disclosure td { padding: 6px 9px; }
+    .overview-disclosure td { font-variant-numeric: tabular-nums; }
+    .health-rules { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr)); gap: 6px; align-items: start; }
+    .health-rules .health-rule { border: 1px solid var(--line); border-radius: 7px; min-width: 0; background: #f9fbf8; }
+    .health-rules .health-rule + .health-rule { border-top: 1px solid var(--line); }
+    .health-rules .health-rule[data-tone="warn"] { background: #fff9ed; border-color: #ead8b5; }
+    .health-rules .health-rule[data-tone="error"] { background: #fff6f3; border-color: #eccdc5; }
+    .health-rule[open] { grid-column: 1 / -1; }
+    .health-rule > summary { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; padding: 7px 8px 7px 26px; list-style: none; font-size: 13px; }
+    .health-rule > summary::before { left: 10px; top: 13px; }
+    .health-rule > summary strong { margin: 0; }
+    .health-rule > summary .badge { padding: 1px 6px; font-size: 12px; }
+    .health-rule > summary .health-count { flex: 0 0 100%; }
+    .health .health-rule[open] > div { padding-right: 7px; }
     @media (max-width: 720px) {
       .wrap { width: calc(100% - 26px); }
       .hero { padding: 11px 0; }
       .drop, .dataset { flex-direction: column; align-items: flex-start; }
       .drop { padding: 16px; gap: 12px; }
-      .section-grid { grid-template-columns: minmax(0, 1fr); }
+      .dataset-loaded .drop { flex-direction: row; align-items: center; }
+      .dataset-loaded .drop .actions { flex-shrink: 0; }
+      .overview-charts, .overview-checks { grid-template-columns: minmax(0, 1fr); }
       .core-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sample-layout { grid-template-columns: minmax(0, 1fr); }
       .sample-index { max-height: 300px; }
@@ -192,6 +240,12 @@
       th, td { padding: 7px; }
     }
     @media (max-width: 440px) {
+      .hero { flex-wrap: wrap; }
+      .metric, .chart-card { padding: 12px; }
+      .chart-row { grid-template-columns: minmax(66px,24%) minmax(10px,1fr) minmax(89px,27%); gap: 6px; }
+      button.chart-row { min-height: 36px; }
+      .chart-value { gap: 5px; }
+      .overview-disclosure-note { display: block; margin: 1px 0 0; }
       .roster-row { grid-template-columns: minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
     }
   </style>
@@ -319,7 +373,7 @@
     </section>
     </template>
   </main>
-  <script type="application/json" id="preloaded-dataset">{"filename":"dataset.json","sha":"462a78c4ea1738f8c5c769c3d4294472aab81f2e28f970d9ca86f9ae1a38eefc","dataset":{"schema_version":1,"dataset_id":"public-speech-emotion-170","metadata":{"title":"170 条中文语音情绪评测集 · 公开演示","objective":"以新编家庭语音样本复现原项目的 170 条配额、七类情绪及同人同文对照。中性为新编示例。所有情绪字段为朗读预设，未标注人工金标。"},"config":{"labels":["中性","开心","悲伤","愤怒","害怕","厌恶","惊讶"],"total_quota":170,"group_quotas":{"普通情绪":120,"中性示例":20,"同句对照":30},"scene_quotas":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"label_quotas":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"中性示例":{"中性":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5}},"new_recording_groups":["普通情绪","中性示例","同句对照"],"pair_groups":["同句对照"],"pair_combinations":[["开心","悲伤"],["开心","愤怒"],["开心","害怕"],["开心","厌恶"],["开心","惊讶"],["悲伤","愤怒"],["悲伤","害怕"],["悲伤","厌恶"],["悲伤","惊讶"],["愤怒","害怕"],["愤怒","厌恶"],["愤怒","惊讶"],["害怕","厌恶"],["害怕","惊讶"],["厌恶","惊讶"]],"scene_label_quotas":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"scene_pair_combinations":{"物件整理":[["开心","悲伤"],["悲伤","厌恶"],["愤怒","厌恶"]],"居家门窗":[["开心","愤怒"],["开心","惊讶"],["悲伤","害怕"]],"邻里交流":[["开心","害怕"],["害怕","惊讶"]],"厨房餐饮":[["开心","厌恶"],["厌恶","惊讶"]],"日程提醒":[["悲伤","愤怒"],["愤怒","惊讶"]],"回忆记录":[["悲伤","惊讶"]],"出行接送":[["愤怒","害怕"]],"快递收发":[["害怕","厌恶"]]},"forbid_label_words":true,"label_aliases":["高兴","难过","生气","恐惧","恶心"],"require_pair_target_labels":true},"samples":[{"sample_id":"E001","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"你看，回家的时候，玄关那盏小灯还替我留着。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E001.wav"},{"sample_id":"E002","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"把床头的小灯留着吧，以前这个时候总有人从门口进来。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E002.wav"},{"sample_id":"E003","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"我说了三次别关走廊灯，怎么一回头又关了？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E003.wav"},{"sample_id":"E004","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-D","text":"先别开灯，我刚才像是看见窗边有东西动了一下。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E004.wav"},{"sample_id":"E005","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"门先别关，屋里那个味道散出去再说。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E005.wav"},{"sample_id":"E006","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"这排小灯居然一盏都没坏？我还以为得全换了。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E006.wav"},{"sample_id":"E007","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"终于把阳台腾出来了，明天就能把小桌搬过去。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E007.wav"},{"sample_id":"E008","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"这个房间一下空了，脚步声都听得比以前清楚。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E008.wav"},{"sample_id":"E009","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-D","text":"出去的时候把门带上，这句话还要我重复几遍？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E009.wav"},{"sample_id":"E010","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"门已经锁上了吗？我听见门把手刚才响了一声。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E010.wav"},{"sample_id":"E011","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"把窗开大一点吧，门后面那团湿布已经馊了。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E011.wav"},{"sample_id":"E012","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"等等，外面还没天黑，隔壁的灯怎么齐刷刷都亮了？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E012.wav"},{"sample_id":"E013","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"快来，这把剪刀总算找着了，就在我手边。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E013.wav"},{"sample_id":"E014","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"这把梳子先别收，以前他每天出门都会用。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E014.wav"},{"sample_id":"E015","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"借用可以，为什么每次东西都不放回原处？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E015.wav"},{"sample_id":"E016","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-B","text":"柜子后面好像有声音，你先别伸手进去。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E016.wav"},{"sample_id":"E017","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"我手碰到抽屉底了，感觉黏糊糊的。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E017.wav"},{"sample_id":"E018","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"我找了整整一圈，钥匙竟然就挂在这儿。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E018.wav"},{"sample_id":"E019","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"原来那本书一直在沙发底下，今晚我能接着看了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E019.wav"},{"sample_id":"E020","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"这本书一直停在这页，他还说下次要讲给我听。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E020.wav"},{"sample_id":"E021","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-B","text":"你没用过这个抽屉，就别把我的东西全换一排。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E021.wav"},{"sample_id":"E022","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"箱子不应该自己动吧？你先慢一点把它放下。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E022.wav"},{"sample_id":"E023","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"这把伞先别往架子里放，伞套上还挂着一层泥浆。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E023.wav"},{"sample_id":"E024","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"原来柜子还有一层夹板，我以前从没翻到这里。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E024.wav"},{"sample_id":"E025","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"面包烤得正好，你先掰一块尝尝。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E025.wav"},{"sample_id":"E026","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"汤不用留两份了，以后桌上也少摆一个碗。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E026.wav"},{"sample_id":"E027","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"锅里还在煮，谁让你把炉子关了？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E027.wav"},{"sample_id":"E028","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-D","text":"锅那边冒的是烟吗？我不敢再靠过去。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E028.wav"},{"sample_id":"E029","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"别把碗往我这边推，那层油已经结在边沿了。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E029.wav"},{"sample_id":"E030","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"这个锅这么小，居然能装下整只南瓜。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E030.wav"},{"sample_id":"E031","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"我第一次把这道菜做成这样，连锅都没粘。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E031.wav"},{"sample_id":"E032","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"我还是照旧多煮了半杯米，煮完才想起来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E032.wav"},{"sample_id":"E033","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-D","text":"我明明说了这份留到晚上，你怎么又直接拿走了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E033.wav"},{"sample_id":"E034","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"你能来厨房一下吗？电源旁边刚刚闪了一下。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E034.wav"},{"sample_id":"E035","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"那盒放了好几天的饭都长毛了，别再掀盖了。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E035.wav"},{"sample_id":"E036","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"原来烤箱关掉以后，里面的面包还在继续长高。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E036.wav"},{"sample_id":"E037","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"太好了，周末那场演出还有两张连座。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E037.wav"},{"sample_id":"E038","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"墙上还有那个日期，可我们已经不会一起过去了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E038.wav"},{"sample_id":"E039","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"时间改了就提前告诉我，别总等到我出门才发消息。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E039.wav"},{"sample_id":"E040","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-B","text":"等一下，我好像在楼道里听见了求救声。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E040.wav"},{"sample_id":"E041","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"垃圾还没拿走，就别约人到这屋来坐。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E041.wav"},{"sample_id":"E042","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"什么，活动改到今天下午了？我刚看到通知。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E042.wav"},{"sample_id":"E043","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"原来我们都能早下班，晚点一起去喝杯茶吧。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E043.wav"},{"sample_id":"E044","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"原来连明年的同一天，也没办法把那次约定补回来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E044.wav"},{"sample_id":"E045","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-B","text":"刚刚都确认过了，你现在又要把整个安排推倒？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E045.wav"},{"sample_id":"E046","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"提醒声响了两遍，那扇安全门是不是还没关？","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E046.wav"},{"sample_id":"E047","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"清理还是先做吧，这一摊水拖到明天会更难闻。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E047.wav"},{"sample_id":"E048","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"钟刚敲了五下，我们不会已经聊了三个小时吧？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E048.wav"},{"sample_id":"E049","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"你听，刚换上的音箱一下子就有声音了。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E049.wav"},{"sample_id":"E050","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"那段留言我没舍得删，想听的时候还能点开。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E050.wav"},{"sample_id":"E051","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"先别按重启，我说的是关掉提示音。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E051.wav"},{"sample_id":"E052","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-D","text":"屏幕怎么一直亮着，刚才明明已经拔掉插头了。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E052.wav"},{"sample_id":"E053","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"耳机上沾着什么，擦干净再递给我。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E053.wav"},{"sample_id":"E054","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"原来那台旧机器还能开，我还以为它早就坏透了。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E054.wav"},{"sample_id":"E055","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"这个小台灯装回去了，按一下就能亮。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E055.wav"},{"sample_id":"E056","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"这个收音机以前每天都响，现在拨到原来的台也没人听了。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E056.wav"},{"sample_id":"E057","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-D","text":"同一个设置被改了四次，今天先把这事说清楚。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E057.wav"},{"sample_id":"E058","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"别继续试了，那个插座闻着像要烧起来。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E058.wav"},{"sample_id":"E059","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"那块屏幕上全是黏印，我不想用手再碰一次。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E059.wav"},{"sample_id":"E060","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"这么小一只音箱，放在门外也能听得这么清楚？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E060.wav"},{"sample_id":"E061","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"我的拼图只差最后一块，你看，我找到了！","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E061.wav"},{"sample_id":"E062","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"我没把那张没画完的画扔掉，它一直在抽屉里。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E062.wav"},{"sample_id":"E063","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"这张纸上写着别碰，你还往上面放湿杯子。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E063.wav"},{"sample_id":"E064","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-B","text":"先站原地别动，脚边那块木板好像松了。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E064.wav"},{"sample_id":"E065","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"画笔洗干净再收，那杯水已经浮了一层东西。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E065.wav"},{"sample_id":"E066","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"这副拼图摆起来有半张桌子大，我还以为只有一小块。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E066.wav"},{"sample_id":"E067","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"那盆一直没动静的花，今天长出两片新叶了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E067.wav"},{"sample_id":"E068","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"花盆我照常挪到太阳底下，可窗边还是只有这一盆。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E068.wav"},{"sample_id":"E069","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-B","text":"你把还没粘好的模型拿走之前，连问都没问一句？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E069.wav"},{"sample_id":"E070","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"阳台上的花盆是不是要掉下去了？你先退回来。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E070.wav"},{"sample_id":"E071","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"别把花盆托盘拿到桌面上，里头全是发黏的烂叶。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E071.wav"},{"sample_id":"E072","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"这里什么时候多了一片叶子？早上我看还没有呢。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E072.wav"},{"sample_id":"E073","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"纸箱终于送到了，猜猜我给家里买了什么。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E073.wav"},{"sample_id":"E074","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"快递是上个月就寄出的，只是现在收件的人已经不在这儿了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E074.wav"},{"sample_id":"E075","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"订单明明填的是上门，怎么又把箱子丢在外面？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E075.wav"},{"sample_id":"E076","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-D","text":"我没订东西，可门外的人一直说要我开门。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E076.wav"},{"sample_id":"E077","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"箱子看着还好，可底部沾的黑泥都快蹭到我鞋上了。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E077.wav"},{"sample_id":"E078","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"同一个小纸箱，打开以后里面居然套了五层。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E078.wav"},{"sample_id":"E079","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"都不用跑一趟了，快递员刚把东西送到了门口。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E079.wav"},{"sample_id":"E080","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"箱子里是他答应带回来的东西，今天才有人替他送到。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E080.wav"},{"sample_id":"E081","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-D","text":"门口写得清清楚楚，怎么每次都给我送到另一栋？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E081.wav"},{"sample_id":"E082","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"那个纸箱底下在往外渗水，先别碰它。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E082.wav"},{"sample_id":"E083","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"打开前先放外面，那层泡沫一直在掉细渣。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E083.wav"},{"sample_id":"E084","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"这包裹今天就到了？我刚刚才看到它发出。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E084.wav"},{"sample_id":"E085","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"这趟车赶上了，到了还能先吃碗面。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E085.wav"},{"sample_id":"E086","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"以后回去我还是坐这班车，就是没有人到站接我了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E086.wav"},{"sample_id":"E087","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"我在原地等了四十分钟，你早知道车不来了。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E087.wav"},{"sample_id":"E088","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-B","text":"这条路一盏灯都没有，我们换条亮的走吧。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E088.wav"},{"sample_id":"E089","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"这座椅扶手上全是洒干了的饮料，换个位子吧。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E089.wav"},{"sample_id":"E090","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"等等，眼前这辆车的号码跟我昨天坐的是同一个。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E090.wav"},{"sample_id":"E091","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"我选到靠窗的位置了，一路都能看外面。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E091.wav"},{"sample_id":"E092","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"那处站台改了名字，照片上却还是以前的样子。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E092.wav"},{"sample_id":"E093","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-B","text":"行李就在我脚边，你说关门就把我的包夹住了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E093.wav"},{"sample_id":"E094","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"车门怎么又关上了，我的手刚刚差点伸过去。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E094.wav"},{"sample_id":"E095","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"进来就闻见一股旧抹布的味道，咱们到门边等。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E095.wav"},{"sample_id":"E096","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"原来这条小路直接通到公园，我绕大路走了好几年。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E096.wav"},{"sample_id":"E097","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"和楼下约好了，明天就能一起去看那场球。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E097.wav"},{"sample_id":"E098","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"去楼下时我总往那个长椅看一眼，哪怕它已经空了好久。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E098.wav"},{"sample_id":"E099","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"晚上都过十点了，楼道里的音响还开这么响。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E099.wav"},{"sample_id":"E100","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-D","text":"敲门声又响了，可我已经看过门口没人。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E100.wav"},{"sample_id":"E101","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"楼梯上有一股混着烟灰和湿纸的味道，还是走外面吧。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E101.wav"},{"sample_id":"E102","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"那张老长椅搬到路对面了？我刚才还从原地走过去。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E102.wav"},{"sample_id":"E103","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"我刚试了一下，对面能听清，咱们以后可以经常打电话了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E103.wav"},{"sample_id":"E104","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"那通电话我错过了，后来就再也没等到他打回来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E104.wav"},{"sample_id":"E105","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-D","text":"门口那堆杂物今天就得搬开，说过多少回了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E105.wav"},{"sample_id":"E106","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"你先跟我说话，我不想一个人待在这条楼道里。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E106.wav"},{"sample_id":"E107","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"长椅那边留了一堆发黏的饮料杯，先别坐。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E107.wav"},{"sample_id":"E108","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"楼下那棵树这么快就开满了，我昨天看还只有花苞。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E108.wav"},{"sample_id":"E109","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"你先看这张，我把前几天拍糊的那一幕重新拍到了。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E109.wav"},{"sample_id":"E110","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"照片里桌旁的位置一直空着，我现在才敢把照片摆出来。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E110.wav"},{"sample_id":"E111","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"照片发出前先问我一声，这一点很难做到吗？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E111.wav"},{"sample_id":"E112","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-B","text":"刚才这张照片里反光的是谁？屋里明明只有我们。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E112.wav"},{"sample_id":"E113","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"你前面拍到的水沟里像结了一整层油，往旁边一点。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E113.wav"},{"sample_id":"E114","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"你看玻璃反出来的影子，原来对面也有一面镜子。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E114.wav"},{"sample_id":"E115","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"冰箱里还留了半块蛋糕，正好分成两份。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E115.wav"},{"sample_id":"E116","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"最后那段没写完的话，等了很久也没有人再接下去。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E116.wav"},{"sample_id":"E117","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-B","text":"这个问题昨天就提过，今天别又装作头一次听说。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E117.wav"},{"sample_id":"E118","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"先不要把声音关掉，我想听清那边在喊什么。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E118.wav"},{"sample_id":"E119","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"那口井边的水都发绿了，你还让我凑过去看。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E119.wav"},{"sample_id":"E120","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"这里明明只有半杯水，照片拍出来怎么看着像满的？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E120.wav"},{"sample_id":"N001","scene":"居家门窗","group":"中性示例","speaker_id":"SPK-C","text":"鞋柜上面还有一个空格，可以把拖鞋放进去。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N001.wav"},{"sample_id":"N002","scene":"居家门窗","group":"中性示例","speaker_id":"SPK-D","text":"天亮以后，窗边的小灯会自动关上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N002.wav"},{"sample_id":"N003","scene":"物件整理","group":"中性示例","speaker_id":"SPK-A","text":"遥控器放在茶几第二层，靠着纸巾盒。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N003.wav"},{"sample_id":"N004","scene":"物件整理","group":"中性示例","speaker_id":"SPK-B","text":"抽屉左边放剪刀，右边用来收胶带。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N004.wav"},{"sample_id":"N005","scene":"厨房餐饮","group":"中性示例","speaker_id":"SPK-C","text":"砂锅洗过了，锅盖放在旁边晾着。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N005.wav"},{"sample_id":"N006","scene":"厨房餐饮","group":"中性示例","speaker_id":"SPK-D","text":"豆浆在冰箱上层，早餐时再拿出来热。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N006.wav"},{"sample_id":"N007","scene":"日程提醒","group":"中性示例","speaker_id":"SPK-A","text":"提醒设在明早七点，响一次就行。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N007.wav"},{"sample_id":"N008","scene":"日程提醒","group":"中性示例","speaker_id":"SPK-B","text":"周四下午有一小时空档，先记在日历上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N008.wav"},{"sample_id":"N009","scene":"设备操作","group":"中性示例","speaker_id":"SPK-C","text":"音箱已经连上平板，可以在平板上切换歌曲。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N009.wav"},{"sample_id":"N010","scene":"设备操作","group":"中性示例","speaker_id":"SPK-D","text":"电视关了，电源插头还连在墙上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N010.wav"},{"sample_id":"N011","scene":"学习兴趣","group":"中性示例","speaker_id":"SPK-A","text":"这盆植物浇过水了，今天挪回窗边。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N011.wav"},{"sample_id":"N012","scene":"学习兴趣","group":"中性示例","speaker_id":"SPK-B","text":"胶水放在工具盒里，盖子已经拧紧了。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N012.wav"},{"sample_id":"N013","scene":"快递收发","group":"中性示例","speaker_id":"SPK-C","text":"大的纸箱到门口了，小的还在运送。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N013.wav"},{"sample_id":"N014","scene":"快递收发","group":"中性示例","speaker_id":"SPK-D","text":"取件码写在便签上，出门时记得带上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N014.wav"},{"sample_id":"N015","scene":"出行接送","group":"中性示例","speaker_id":"SPK-A","text":"到路口右转以后，再走一段就是车站。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N015.wav"},{"sample_id":"N016","scene":"出行接送","group":"中性示例","speaker_id":"SPK-B","text":"我们先坐两站，到公园门口下车。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N016.wav"},{"sample_id":"N017","scene":"邻里交流","group":"中性示例","speaker_id":"SPK-C","text":"楼道的扫帚在左边，靠近电梯的位置。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N017.wav"},{"sample_id":"N018","scene":"邻里交流","group":"中性示例","speaker_id":"SPK-D","text":"小区门口现在开的是东门，车从那里进。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N018.wav"},{"sample_id":"N019","scene":"回忆记录","group":"中性示例","speaker_id":"SPK-A","text":"这张照片横着放，左边的空白要留出来。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N019.wav"},{"sample_id":"N020","scene":"回忆记录","group":"中性示例","speaker_id":"SPK-B","text":"纸上只写了三行，从上往下读就可以。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N020.wav"},{"sample_id":"P01A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-A","text":"这封信，原来还在这儿。","intended_label":"开心","cue":"偶然找回一直想看的手写信。","pair_id":"P01","audio":"audio/P01A.wav"},{"sample_id":"P01B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-A","text":"这封信，原来还在这儿。","intended_label":"悲伤","cue":"翻到故人的旧信，想起很久没见的人。","pair_id":"P01","audio":"audio/P01B.wav"},{"sample_id":"P02A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-B","text":"你总算到家了。","intended_label":"开心","cue":"期待一起过节，见人进门时迎上去。","pair_id":"P02","audio":"audio/P02A.wav"},{"sample_id":"P02B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-B","text":"你总算到家了。","intended_label":"愤怒","cue":"等了很久且对方一直没回消息。","pair_id":"P02","audio":"audio/P02B.wav"},{"sample_id":"P03A","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-C","text":"还好，你就在我旁边。","intended_label":"开心","cue":"在人群中和同伴重逢，松口气后轻快说完。","pair_id":"P03","audio":"audio/P03A.wav"},{"sample_id":"P03B","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-C","text":"还好，你就在我旁边。","intended_label":"害怕","cue":"楼道突然停电，低声确认同伴没有走远。","pair_id":"P03","audio":"audio/P03B.wav"},{"sample_id":"P04A","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-D","text":"这个味道，我隔着门都闻到了。","intended_label":"开心","cue":"闻到期待已久的面包香，迫不及待。","pair_id":"P04","audio":"audio/P04A.wav"},{"sample_id":"P04B","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-D","text":"这个味道，我隔着门都闻到了。","intended_label":"厌恶","cue":"闻到忘记丢掉的旧食物，微微避开。","pair_id":"P04","audio":"audio/P04B.wav"},{"sample_id":"P05A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-A","text":"门口那盏灯又亮了。","intended_label":"开心","cue":"刚修好的灯恢复了，招呼身边的人来看。","pair_id":"P05","audio":"audio/P05A.wav"},{"sample_id":"P05B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-A","text":"门口那盏灯又亮了。","intended_label":"惊讶","cue":"明明刚关掉，却看见它自己亮了。","pair_id":"P05","audio":"audio/P05B.wav"},{"sample_id":"P06A","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-B","text":"我们早就说过，今天要一起去。","intended_label":"悲伤","cue":"计划没能成行，复述那句约定时声音慢下来。","pair_id":"P06","audio":"audio/P06A.wav"},{"sample_id":"P06B","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-B","text":"我们早就说过，今天要一起去。","intended_label":"愤怒","cue":"对方临时取消又没有说明，前半句读重。","pair_id":"P06","audio":"audio/P06B.wav"},{"sample_id":"P07A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-C","text":"房间里好安静，连钟都听得见。","intended_label":"悲伤","cue":"想起以前同桌吃饭的声音，后半句渐轻。","pair_id":"P07","audio":"audio/P07A.wav"},{"sample_id":"P07B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-C","text":"房间里好安静，连钟都听得见。","intended_label":"害怕","cue":"独自在陌生房间，压着嗓子确认周围动静。","pair_id":"P07","audio":"audio/P07B.wav"},{"sample_id":"P08A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-D","text":"这件外套还在，我们先收起来吧。","intended_label":"悲伤","cue":"家人离开后看到旧外套，稍停一拍再说。","pair_id":"P08","audio":"audio/P08A.wav"},{"sample_id":"P08B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-D","text":"这件外套还在，我们先收起来吧。","intended_label":"厌恶","cue":"外套沾了异味，压着气息把这句话说完。","pair_id":"P08","audio":"audio/P08B.wav"},{"sample_id":"P09A","scene":"回忆记录","group":"同句对照","speaker_id":"SPK-A","text":"盒子底下还有一张照片。","intended_label":"悲伤","cue":"认出照片里少了联系的人，声音低下来。","pair_id":"P09","audio":"audio/P09A.wav"},{"sample_id":"P09B","scene":"回忆记录","group":"同句对照","speaker_id":"SPK-A","text":"盒子底下还有一张照片。","intended_label":"惊讶","cue":"原以为盒子里只剩纸，发现照片时扬一下音。","pair_id":"P09","audio":"audio/P09B.wav"},{"sample_id":"P10A","scene":"出行接送","group":"同句对照","speaker_id":"SPK-B","text":"别再往那边走了。","intended_label":"愤怒","cue":"提醒过好几次仍被无视，前半句稳且重。","pair_id":"P10","audio":"audio/P10A.wav"},{"sample_id":"P10B","scene":"出行接送","group":"同句对照","speaker_id":"SPK-B","text":"别再往那边走了。","intended_label":"害怕","cue":"看到前方地面要塌，压着声音赶紧拦住。","pair_id":"P10","audio":"audio/P10B.wav"},{"sample_id":"P11A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-C","text":"又把这个放桌上了。","intended_label":"愤怒","cue":"桌面刚清理完就被占用，咬住开头。","pair_id":"P11","audio":"audio/P11A.wav"},{"sample_id":"P11B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-C","text":"又把这个放桌上了。","intended_label":"厌恶","cue":"桌面出现沾了残渣的旧盒子，略带嫌弃。","pair_id":"P11","audio":"audio/P11B.wav"},{"sample_id":"P12A","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-D","text":"怎么又改成这个时间了？","intended_label":"愤怒","cue":"多次临时变更影响计划，问句读得干脆。","pair_id":"P12","audio":"audio/P12A.wav"},{"sample_id":"P12B","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-D","text":"怎么又改成这个时间了？","intended_label":"惊讶","cue":"刚看完旧时间就收到新通知，中段略扬。","pair_id":"P12","audio":"audio/P12B.wav"},{"sample_id":"P13A","scene":"快递收发","group":"同句对照","speaker_id":"SPK-A","text":"里面那个东西，还在动。","intended_label":"害怕","cue":"箱子似乎从里边碰到盖子，小声说完。","pair_id":"P13","audio":"audio/P13A.wav"},{"sample_id":"P13B","scene":"快递收发","group":"同句对照","speaker_id":"SPK-A","text":"里面那个东西，还在动。","intended_label":"厌恶","cue":"盒里有沾着污物的小虫，顿一下再说后半句。","pair_id":"P13","audio":"audio/P13B.wav"},{"sample_id":"P14A","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-B","text":"你听见了吗？门外刚才有声音。","intended_label":"害怕","cue":"深夜门外有异响，压低声音并听一下。","pair_id":"P14","audio":"audio/P14A.wav"},{"sample_id":"P14B","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-B","text":"你听见了吗？门外刚才有声音。","intended_label":"惊讶","cue":"以为附近没人，冷不丁听见门外一响。","pair_id":"P14","audio":"audio/P14B.wav"},{"sample_id":"P15A","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-C","text":"等等，这个怎么闻起来是酸的？","intended_label":"厌恶","cue":"食物放久了，闻到明显异味后往后退。","pair_id":"P15","audio":"audio/P15A.wav"},{"sample_id":"P15B","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-C","text":"等等，这个怎么闻起来是酸的？","intended_label":"惊讶","cue":"以为拿到的是甜点，打开闻到酸味时停一下。","pair_id":"P15","audio":"audio/P15B.wav"}]},"report":{"command":"inspect","rule_version":"2.0","dataset_sha256":"462a78c4ea1738f8c5c769c3d4294472aab81f2e28f970d9ca86f9ae1a38eefc","profile":{"id":"ser170-demo","label":"170 条 · 公开合成演示","version":"2.0","targets":{"scene_quotas":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"scene_label_quotas":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"scene_pair_combinations":{"物件整理":[["开心","悲伤"],["悲伤","厌恶"],["愤怒","厌恶"]],"居家门窗":[["开心","愤怒"],["开心","惊讶"],["悲伤","害怕"]],"邻里交流":[["开心","害怕"],["害怕","惊讶"]],"厨房餐饮":[["开心","厌恶"],["厌恶","惊讶"]],"日程提醒":[["悲伤","愤怒"],["愤怒","惊讶"]],"回忆记录":[["悲伤","惊讶"]],"出行接送":[["愤怒","害怕"]],"快递收发":[["害怕","厌恶"]]},"label_aliases":["高兴","难过","生气","恐惧","恶心"],"labels":["中性","开心","悲伤","愤怒","害怕","厌恶","惊讶"],"total_quota":170,"group_quotas":{"普通情绪":120,"中性示例":20,"同句对照":30},"label_quotas":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5},"中性示例":{"中性":20}},"gold_quotas":{"中性示例":{"中性":20}},"require_pair_target_labels":true,"pair_groups":["同句对照"],"pair_combinations":[["开心","悲伤"],["开心","愤怒"],["开心","害怕"],["开心","厌恶"],["开心","惊讶"],["悲伤","愤怒"],["悲伤","害怕"],["悲伤","厌恶"],["悲伤","惊讶"],["愤怒","害怕"],["愤怒","厌恶"],["愤怒","惊讶"],["害怕","厌恶"],["害怕","惊讶"],["厌恶","惊讶"]],"new_recording_groups":["普通情绪","同句对照","中性示例"],"existing_recording_groups":[],"forbid_label_words":true}},"records":170,"errors":[],"warnings":[],"information":[],"stage":"draft","unique_texts":155,"pairs":15,"group_counts":{"普通情绪":120,"中性示例":20,"同句对照":30},"scene_counts":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"intended_counts":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"中性示例":{"中性":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5}},"scene_intended_counts":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"checked":{"structure":"checked","quota":"checked","text":"checked","pair":"checked","cue":"checked"},"target_status":"matched","metrics":{"records":170,"unique_texts":155,"pairs":15,"valid_pairs":15,"valid_pair_ids":["P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12","P13","P14","P15"],"scenes":10,"speakers":4,"labels":7,"new_recording":170,"pair_combinations":[{"labels":["厌恶","害怕"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","开心"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","悲伤"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["害怕","开心"],"target":1,"actual":1,"valid":1},{"labels":["害怕","悲伤"],"target":1,"actual":1,"valid":1},{"labels":["害怕","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["害怕","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["开心","悲伤"],"target":1,"actual":1,"valid":1},{"labels":["开心","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["开心","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["悲伤","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["悲伤","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["惊讶","愤怒"],"target":1,"actual":1,"valid":1}]},"findings":[],"ok":true}}</script>
+  <script type="application/json" id="preloaded-dataset">{"filename":"dataset.json","sha":"462a78c4ea1738f8c5c769c3d4294472aab81f2e28f970d9ca86f9ae1a38eefc","dataset":{"schema_version":1,"dataset_id":"public-speech-emotion-170","metadata":{"title":"170 条中文语音情绪评测集 · 公开演示","objective":"以新编家庭语音样本复现原项目的 170 条配额、七类情绪及同人同文对照。中性为新编示例。所有情绪字段为朗读预设，未标注人工金标。"},"config":{"labels":["中性","开心","悲伤","愤怒","害怕","厌恶","惊讶"],"total_quota":170,"group_quotas":{"普通情绪":120,"中性示例":20,"同句对照":30},"scene_quotas":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"label_quotas":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"中性示例":{"中性":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5}},"new_recording_groups":["普通情绪","中性示例","同句对照"],"pair_groups":["同句对照"],"pair_combinations":[["开心","悲伤"],["开心","愤怒"],["开心","害怕"],["开心","厌恶"],["开心","惊讶"],["悲伤","愤怒"],["悲伤","害怕"],["悲伤","厌恶"],["悲伤","惊讶"],["愤怒","害怕"],["愤怒","厌恶"],["愤怒","惊讶"],["害怕","厌恶"],["害怕","惊讶"],["厌恶","惊讶"]],"scene_label_quotas":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"scene_pair_combinations":{"物件整理":[["开心","悲伤"],["悲伤","厌恶"],["愤怒","厌恶"]],"居家门窗":[["开心","愤怒"],["开心","惊讶"],["悲伤","害怕"]],"邻里交流":[["开心","害怕"],["害怕","惊讶"]],"厨房餐饮":[["开心","厌恶"],["厌恶","惊讶"]],"日程提醒":[["悲伤","愤怒"],["愤怒","惊讶"]],"回忆记录":[["悲伤","惊讶"]],"出行接送":[["愤怒","害怕"]],"快递收发":[["害怕","厌恶"]]},"forbid_label_words":true,"label_aliases":["高兴","难过","生气","恐惧","恶心"],"require_pair_target_labels":true},"samples":[{"sample_id":"E001","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"你看，回家的时候，玄关那盏小灯还替我留着。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E001.wav"},{"sample_id":"E002","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"把床头的小灯留着吧，以前这个时候总有人从门口进来。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E002.wav"},{"sample_id":"E003","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"我说了三次别关走廊灯，怎么一回头又关了？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E003.wav"},{"sample_id":"E004","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-D","text":"先别开灯，我刚才像是看见窗边有东西动了一下。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E004.wav"},{"sample_id":"E005","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"门先别关，屋里那个味道散出去再说。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E005.wav"},{"sample_id":"E006","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"这排小灯居然一盏都没坏？我还以为得全换了。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E006.wav"},{"sample_id":"E007","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"终于把阳台腾出来了，明天就能把小桌搬过去。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E007.wav"},{"sample_id":"E008","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"这个房间一下空了，脚步声都听得比以前清楚。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E008.wav"},{"sample_id":"E009","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-D","text":"出去的时候把门带上，这句话还要我重复几遍？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E009.wav"},{"sample_id":"E010","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-A","text":"门已经锁上了吗？我听见门把手刚才响了一声。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E010.wav"},{"sample_id":"E011","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-B","text":"把窗开大一点吧，门后面那团湿布已经馊了。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E011.wav"},{"sample_id":"E012","scene":"居家门窗","group":"普通情绪","speaker_id":"SPK-C","text":"等等，外面还没天黑，隔壁的灯怎么齐刷刷都亮了？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E012.wav"},{"sample_id":"E013","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"快来，这把剪刀总算找着了，就在我手边。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E013.wav"},{"sample_id":"E014","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"这把梳子先别收，以前他每天出门都会用。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E014.wav"},{"sample_id":"E015","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"借用可以，为什么每次东西都不放回原处？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E015.wav"},{"sample_id":"E016","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-B","text":"柜子后面好像有声音，你先别伸手进去。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E016.wav"},{"sample_id":"E017","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"我手碰到抽屉底了，感觉黏糊糊的。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E017.wav"},{"sample_id":"E018","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"我找了整整一圈，钥匙竟然就挂在这儿。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E018.wav"},{"sample_id":"E019","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"原来那本书一直在沙发底下，今晚我能接着看了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E019.wav"},{"sample_id":"E020","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"这本书一直停在这页，他还说下次要讲给我听。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E020.wav"},{"sample_id":"E021","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-B","text":"你没用过这个抽屉，就别把我的东西全换一排。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E021.wav"},{"sample_id":"E022","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-C","text":"箱子不应该自己动吧？你先慢一点把它放下。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E022.wav"},{"sample_id":"E023","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-D","text":"这把伞先别往架子里放，伞套上还挂着一层泥浆。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E023.wav"},{"sample_id":"E024","scene":"物件整理","group":"普通情绪","speaker_id":"SPK-A","text":"原来柜子还有一层夹板，我以前从没翻到这里。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E024.wav"},{"sample_id":"E025","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"面包烤得正好，你先掰一块尝尝。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E025.wav"},{"sample_id":"E026","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"汤不用留两份了，以后桌上也少摆一个碗。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E026.wav"},{"sample_id":"E027","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"锅里还在煮，谁让你把炉子关了？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E027.wav"},{"sample_id":"E028","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-D","text":"锅那边冒的是烟吗？我不敢再靠过去。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E028.wav"},{"sample_id":"E029","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"别把碗往我这边推，那层油已经结在边沿了。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E029.wav"},{"sample_id":"E030","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"这个锅这么小，居然能装下整只南瓜。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E030.wav"},{"sample_id":"E031","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"我第一次把这道菜做成这样，连锅都没粘。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E031.wav"},{"sample_id":"E032","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"我还是照旧多煮了半杯米，煮完才想起来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E032.wav"},{"sample_id":"E033","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-D","text":"我明明说了这份留到晚上，你怎么又直接拿走了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E033.wav"},{"sample_id":"E034","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-A","text":"你能来厨房一下吗？电源旁边刚刚闪了一下。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E034.wav"},{"sample_id":"E035","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-B","text":"那盒放了好几天的饭都长毛了，别再掀盖了。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E035.wav"},{"sample_id":"E036","scene":"厨房餐饮","group":"普通情绪","speaker_id":"SPK-C","text":"原来烤箱关掉以后，里面的面包还在继续长高。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E036.wav"},{"sample_id":"E037","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"太好了，周末那场演出还有两张连座。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E037.wav"},{"sample_id":"E038","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"墙上还有那个日期，可我们已经不会一起过去了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E038.wav"},{"sample_id":"E039","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"时间改了就提前告诉我，别总等到我出门才发消息。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E039.wav"},{"sample_id":"E040","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-B","text":"等一下，我好像在楼道里听见了求救声。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E040.wav"},{"sample_id":"E041","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"垃圾还没拿走，就别约人到这屋来坐。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E041.wav"},{"sample_id":"E042","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"什么，活动改到今天下午了？我刚看到通知。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E042.wav"},{"sample_id":"E043","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"原来我们都能早下班，晚点一起去喝杯茶吧。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E043.wav"},{"sample_id":"E044","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"原来连明年的同一天，也没办法把那次约定补回来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E044.wav"},{"sample_id":"E045","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-B","text":"刚刚都确认过了，你现在又要把整个安排推倒？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E045.wav"},{"sample_id":"E046","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-C","text":"提醒声响了两遍，那扇安全门是不是还没关？","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E046.wav"},{"sample_id":"E047","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-D","text":"清理还是先做吧，这一摊水拖到明天会更难闻。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E047.wav"},{"sample_id":"E048","scene":"日程提醒","group":"普通情绪","speaker_id":"SPK-A","text":"钟刚敲了五下，我们不会已经聊了三个小时吧？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E048.wav"},{"sample_id":"E049","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"你听，刚换上的音箱一下子就有声音了。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E049.wav"},{"sample_id":"E050","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"那段留言我没舍得删，想听的时候还能点开。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E050.wav"},{"sample_id":"E051","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"先别按重启，我说的是关掉提示音。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E051.wav"},{"sample_id":"E052","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-D","text":"屏幕怎么一直亮着，刚才明明已经拔掉插头了。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E052.wav"},{"sample_id":"E053","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"耳机上沾着什么，擦干净再递给我。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E053.wav"},{"sample_id":"E054","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"原来那台旧机器还能开，我还以为它早就坏透了。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E054.wav"},{"sample_id":"E055","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"这个小台灯装回去了，按一下就能亮。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E055.wav"},{"sample_id":"E056","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"这个收音机以前每天都响，现在拨到原来的台也没人听了。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E056.wav"},{"sample_id":"E057","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-D","text":"同一个设置被改了四次，今天先把这事说清楚。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E057.wav"},{"sample_id":"E058","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-A","text":"别继续试了，那个插座闻着像要烧起来。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E058.wav"},{"sample_id":"E059","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-B","text":"那块屏幕上全是黏印，我不想用手再碰一次。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E059.wav"},{"sample_id":"E060","scene":"设备操作","group":"普通情绪","speaker_id":"SPK-C","text":"这么小一只音箱，放在门外也能听得这么清楚？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E060.wav"},{"sample_id":"E061","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"我的拼图只差最后一块，你看，我找到了！","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E061.wav"},{"sample_id":"E062","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"我没把那张没画完的画扔掉，它一直在抽屉里。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E062.wav"},{"sample_id":"E063","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"这张纸上写着别碰，你还往上面放湿杯子。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E063.wav"},{"sample_id":"E064","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-B","text":"先站原地别动，脚边那块木板好像松了。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E064.wav"},{"sample_id":"E065","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"画笔洗干净再收，那杯水已经浮了一层东西。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E065.wav"},{"sample_id":"E066","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"这副拼图摆起来有半张桌子大，我还以为只有一小块。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E066.wav"},{"sample_id":"E067","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"那盆一直没动静的花，今天长出两片新叶了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E067.wav"},{"sample_id":"E068","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"花盆我照常挪到太阳底下，可窗边还是只有这一盆。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E068.wav"},{"sample_id":"E069","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-B","text":"你把还没粘好的模型拿走之前，连问都没问一句？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E069.wav"},{"sample_id":"E070","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-C","text":"阳台上的花盆是不是要掉下去了？你先退回来。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E070.wav"},{"sample_id":"E071","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-D","text":"别把花盆托盘拿到桌面上，里头全是发黏的烂叶。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E071.wav"},{"sample_id":"E072","scene":"学习兴趣","group":"普通情绪","speaker_id":"SPK-A","text":"这里什么时候多了一片叶子？早上我看还没有呢。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E072.wav"},{"sample_id":"E073","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"纸箱终于送到了，猜猜我给家里买了什么。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E073.wav"},{"sample_id":"E074","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"快递是上个月就寄出的，只是现在收件的人已经不在这儿了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E074.wav"},{"sample_id":"E075","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"订单明明填的是上门，怎么又把箱子丢在外面？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E075.wav"},{"sample_id":"E076","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-D","text":"我没订东西，可门外的人一直说要我开门。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E076.wav"},{"sample_id":"E077","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"箱子看着还好，可底部沾的黑泥都快蹭到我鞋上了。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E077.wav"},{"sample_id":"E078","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"同一个小纸箱，打开以后里面居然套了五层。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E078.wav"},{"sample_id":"E079","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"都不用跑一趟了，快递员刚把东西送到了门口。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E079.wav"},{"sample_id":"E080","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"箱子里是他答应带回来的东西，今天才有人替他送到。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E080.wav"},{"sample_id":"E081","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-D","text":"门口写得清清楚楚，怎么每次都给我送到另一栋？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E081.wav"},{"sample_id":"E082","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-A","text":"那个纸箱底下在往外渗水，先别碰它。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E082.wav"},{"sample_id":"E083","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-B","text":"打开前先放外面，那层泡沫一直在掉细渣。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E083.wav"},{"sample_id":"E084","scene":"快递收发","group":"普通情绪","speaker_id":"SPK-C","text":"这包裹今天就到了？我刚刚才看到它发出。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E084.wav"},{"sample_id":"E085","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"这趟车赶上了，到了还能先吃碗面。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E085.wav"},{"sample_id":"E086","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"以后回去我还是坐这班车，就是没有人到站接我了。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E086.wav"},{"sample_id":"E087","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"我在原地等了四十分钟，你早知道车不来了。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E087.wav"},{"sample_id":"E088","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-B","text":"这条路一盏灯都没有，我们换条亮的走吧。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E088.wav"},{"sample_id":"E089","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"这座椅扶手上全是洒干了的饮料，换个位子吧。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E089.wav"},{"sample_id":"E090","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"等等，眼前这辆车的号码跟我昨天坐的是同一个。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E090.wav"},{"sample_id":"E091","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"我选到靠窗的位置了，一路都能看外面。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E091.wav"},{"sample_id":"E092","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"那处站台改了名字，照片上却还是以前的样子。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E092.wav"},{"sample_id":"E093","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-B","text":"行李就在我脚边，你说关门就把我的包夹住了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E093.wav"},{"sample_id":"E094","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-C","text":"车门怎么又关上了，我的手刚刚差点伸过去。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E094.wav"},{"sample_id":"E095","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-D","text":"进来就闻见一股旧抹布的味道，咱们到门边等。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E095.wav"},{"sample_id":"E096","scene":"出行接送","group":"普通情绪","speaker_id":"SPK-A","text":"原来这条小路直接通到公园，我绕大路走了好几年。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E096.wav"},{"sample_id":"E097","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"和楼下约好了，明天就能一起去看那场球。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E097.wav"},{"sample_id":"E098","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"去楼下时我总往那个长椅看一眼，哪怕它已经空了好久。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E098.wav"},{"sample_id":"E099","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"晚上都过十点了，楼道里的音响还开这么响。","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E099.wav"},{"sample_id":"E100","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-D","text":"敲门声又响了，可我已经看过门口没人。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E100.wav"},{"sample_id":"E101","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"楼梯上有一股混着烟灰和湿纸的味道，还是走外面吧。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E101.wav"},{"sample_id":"E102","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"那张老长椅搬到路对面了？我刚才还从原地走过去。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E102.wav"},{"sample_id":"E103","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"我刚试了一下，对面能听清，咱们以后可以经常打电话了。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E103.wav"},{"sample_id":"E104","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"那通电话我错过了，后来就再也没等到他打回来。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E104.wav"},{"sample_id":"E105","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-D","text":"门口那堆杂物今天就得搬开，说过多少回了？","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E105.wav"},{"sample_id":"E106","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-A","text":"你先跟我说话，我不想一个人待在这条楼道里。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E106.wav"},{"sample_id":"E107","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-B","text":"长椅那边留了一堆发黏的饮料杯，先别坐。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E107.wav"},{"sample_id":"E108","scene":"邻里交流","group":"普通情绪","speaker_id":"SPK-C","text":"楼下那棵树这么快就开满了，我昨天看还只有花苞。","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E108.wav"},{"sample_id":"E109","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"你先看这张，我把前几天拍糊的那一幕重新拍到了。","intended_label":"开心","cue":"起句轻快，稍带笑意，把好消息自然说给旁边的人听。","pair_id":"","audio":"audio/E109.wav"},{"sample_id":"E110","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"照片里桌旁的位置一直空着，我现在才敢把照片摆出来。","intended_label":"悲伤","cue":"略慢，音量轻，在想起细节时自然停一拍，句尾放低。","pair_id":"","audio":"audio/E110.wav"},{"sample_id":"E111","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"照片发出前先问我一声，这一点很难做到吗？","intended_label":"愤怒","cue":"声音稳而紧，重点落在原因或要求上，收尾干脆。","pair_id":"","audio":"audio/E111.wav"},{"sample_id":"E112","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-B","text":"刚才这张照片里反光的是谁？屋里明明只有我们。","intended_label":"害怕","cue":"音量低些，像在留意身边动静，停一拍后继续说完。","pair_id":"","audio":"audio/E112.wav"},{"sample_id":"E113","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"你前面拍到的水沟里像结了一整层油，往旁边一点。","intended_label":"厌恶","cue":"像想退开半步，语速适中，提到不适处时声音微微收紧。","pair_id":"","audio":"audio/E113.wav"},{"sample_id":"E114","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"你看玻璃反出来的影子，原来对面也有一面镜子。","intended_label":"惊讶","cue":"像刚发现一件没料到的事，发现处的音调自然抬高。","pair_id":"","audio":"audio/E114.wav"},{"sample_id":"E115","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"冰箱里还留了半块蛋糕，正好分成两份。","intended_label":"开心","cue":"像刚看到事情成了，声音亮一点，句尾松下来。","pair_id":"","audio":"audio/E115.wav"},{"sample_id":"E116","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"最后那段没写完的话，等了很久也没有人再接下去。","intended_label":"悲伤","cue":"像对熟人说起失去的东西，放轻声音，留出自然的停顿。","pair_id":"","audio":"audio/E116.wav"},{"sample_id":"E117","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-B","text":"这个问题昨天就提过，今天别又装作头一次听说。","intended_label":"愤怒","cue":"像已经提醒过几次，前半句稍压，后半句说清要求。","pair_id":"","audio":"audio/E117.wav"},{"sample_id":"E118","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-C","text":"先不要把声音关掉，我想听清那边在喊什么。","intended_label":"害怕","cue":"起句略轻，关键处短暂停一下，像在确认下一步能不能动。","pair_id":"","audio":"audio/E118.wav"},{"sample_id":"E119","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-D","text":"那口井边的水都发绿了，你还让我凑过去看。","intended_label":"厌恶","cue":"短促地开口，把要求说清，像在与让人不舒服的东西保持距离。","pair_id":"","audio":"audio/E119.wav"},{"sample_id":"E120","scene":"回忆记录","group":"普通情绪","speaker_id":"SPK-A","text":"这里明明只有半杯水，照片拍出来怎么看着像满的？","intended_label":"惊讶","cue":"开头顿一下，随后把刚看见的细节清楚说出来。","pair_id":"","audio":"audio/E120.wav"},{"sample_id":"N001","scene":"居家门窗","group":"中性示例","speaker_id":"SPK-C","text":"鞋柜上面还有一个空格，可以把拖鞋放进去。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N001.wav"},{"sample_id":"N002","scene":"居家门窗","group":"中性示例","speaker_id":"SPK-D","text":"天亮以后，窗边的小灯会自动关上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N002.wav"},{"sample_id":"N003","scene":"物件整理","group":"中性示例","speaker_id":"SPK-A","text":"遥控器放在茶几第二层，靠着纸巾盒。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N003.wav"},{"sample_id":"N004","scene":"物件整理","group":"中性示例","speaker_id":"SPK-B","text":"抽屉左边放剪刀，右边用来收胶带。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N004.wav"},{"sample_id":"N005","scene":"厨房餐饮","group":"中性示例","speaker_id":"SPK-C","text":"砂锅洗过了，锅盖放在旁边晾着。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N005.wav"},{"sample_id":"N006","scene":"厨房餐饮","group":"中性示例","speaker_id":"SPK-D","text":"豆浆在冰箱上层，早餐时再拿出来热。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N006.wav"},{"sample_id":"N007","scene":"日程提醒","group":"中性示例","speaker_id":"SPK-A","text":"提醒设在明早七点，响一次就行。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N007.wav"},{"sample_id":"N008","scene":"日程提醒","group":"中性示例","speaker_id":"SPK-B","text":"周四下午有一小时空档，先记在日历上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N008.wav"},{"sample_id":"N009","scene":"设备操作","group":"中性示例","speaker_id":"SPK-C","text":"音箱已经连上平板，可以在平板上切换歌曲。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N009.wav"},{"sample_id":"N010","scene":"设备操作","group":"中性示例","speaker_id":"SPK-D","text":"电视关了，电源插头还连在墙上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N010.wav"},{"sample_id":"N011","scene":"学习兴趣","group":"中性示例","speaker_id":"SPK-A","text":"这盆植物浇过水了，今天挪回窗边。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N011.wav"},{"sample_id":"N012","scene":"学习兴趣","group":"中性示例","speaker_id":"SPK-B","text":"胶水放在工具盒里，盖子已经拧紧了。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N012.wav"},{"sample_id":"N013","scene":"快递收发","group":"中性示例","speaker_id":"SPK-C","text":"大的纸箱到门口了，小的还在运送。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N013.wav"},{"sample_id":"N014","scene":"快递收发","group":"中性示例","speaker_id":"SPK-D","text":"取件码写在便签上，出门时记得带上。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N014.wav"},{"sample_id":"N015","scene":"出行接送","group":"中性示例","speaker_id":"SPK-A","text":"到路口右转以后，再走一段就是车站。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N015.wav"},{"sample_id":"N016","scene":"出行接送","group":"中性示例","speaker_id":"SPK-B","text":"我们先坐两站，到公园门口下车。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N016.wav"},{"sample_id":"N017","scene":"邻里交流","group":"中性示例","speaker_id":"SPK-C","text":"楼道的扫帚在左边，靠近电梯的位置。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N017.wav"},{"sample_id":"N018","scene":"邻里交流","group":"中性示例","speaker_id":"SPK-D","text":"小区门口现在开的是东门，车从那里进。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N018.wav"},{"sample_id":"N019","scene":"回忆记录","group":"中性示例","speaker_id":"SPK-A","text":"这张照片横着放，左边的空白要留出来。","intended_label":"中性","cue":"平常音量和速度，直接告诉身边的人这件事。","pair_id":"","audio":"audio/N019.wav"},{"sample_id":"N020","scene":"回忆记录","group":"中性示例","speaker_id":"SPK-B","text":"纸上只写了三行，从上往下读就可以。","intended_label":"中性","cue":"一句话交代清楚即可，停顿自然，结尾平稳。","pair_id":"","audio":"audio/N020.wav"},{"sample_id":"P01A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-A","text":"这封信，原来还在这儿。","intended_label":"开心","cue":"偶然找回一直想看的手写信。","pair_id":"P01","audio":"audio/P01A.wav"},{"sample_id":"P01B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-A","text":"这封信，原来还在这儿。","intended_label":"悲伤","cue":"翻到故人的旧信，想起很久没见的人。","pair_id":"P01","audio":"audio/P01B.wav"},{"sample_id":"P02A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-B","text":"你总算到家了。","intended_label":"开心","cue":"期待一起过节，见人进门时迎上去。","pair_id":"P02","audio":"audio/P02A.wav"},{"sample_id":"P02B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-B","text":"你总算到家了。","intended_label":"愤怒","cue":"等了很久且对方一直没回消息。","pair_id":"P02","audio":"audio/P02B.wav"},{"sample_id":"P03A","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-C","text":"还好，你就在我旁边。","intended_label":"开心","cue":"在人群中和同伴重逢，松口气后轻快说完。","pair_id":"P03","audio":"audio/P03A.wav"},{"sample_id":"P03B","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-C","text":"还好，你就在我旁边。","intended_label":"害怕","cue":"楼道突然停电，低声确认同伴没有走远。","pair_id":"P03","audio":"audio/P03B.wav"},{"sample_id":"P04A","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-D","text":"这个味道，我隔着门都闻到了。","intended_label":"开心","cue":"闻到期待已久的面包香，迫不及待。","pair_id":"P04","audio":"audio/P04A.wav"},{"sample_id":"P04B","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-D","text":"这个味道，我隔着门都闻到了。","intended_label":"厌恶","cue":"闻到忘记丢掉的旧食物，微微避开。","pair_id":"P04","audio":"audio/P04B.wav"},{"sample_id":"P05A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-A","text":"门口那盏灯又亮了。","intended_label":"开心","cue":"刚修好的灯恢复了，招呼身边的人来看。","pair_id":"P05","audio":"audio/P05A.wav"},{"sample_id":"P05B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-A","text":"门口那盏灯又亮了。","intended_label":"惊讶","cue":"明明刚关掉，却看见它自己亮了。","pair_id":"P05","audio":"audio/P05B.wav"},{"sample_id":"P06A","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-B","text":"我们早就说过，今天要一起去。","intended_label":"悲伤","cue":"计划没能成行，复述那句约定时声音慢下来。","pair_id":"P06","audio":"audio/P06A.wav"},{"sample_id":"P06B","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-B","text":"我们早就说过，今天要一起去。","intended_label":"愤怒","cue":"对方临时取消又没有说明，前半句读重。","pair_id":"P06","audio":"audio/P06B.wav"},{"sample_id":"P07A","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-C","text":"房间里好安静，连钟都听得见。","intended_label":"悲伤","cue":"想起以前同桌吃饭的声音，后半句渐轻。","pair_id":"P07","audio":"audio/P07A.wav"},{"sample_id":"P07B","scene":"居家门窗","group":"同句对照","speaker_id":"SPK-C","text":"房间里好安静，连钟都听得见。","intended_label":"害怕","cue":"独自在陌生房间，压着嗓子确认周围动静。","pair_id":"P07","audio":"audio/P07B.wav"},{"sample_id":"P08A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-D","text":"这件外套还在，我们先收起来吧。","intended_label":"悲伤","cue":"家人离开后看到旧外套，稍停一拍再说。","pair_id":"P08","audio":"audio/P08A.wav"},{"sample_id":"P08B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-D","text":"这件外套还在，我们先收起来吧。","intended_label":"厌恶","cue":"外套沾了异味，压着气息把这句话说完。","pair_id":"P08","audio":"audio/P08B.wav"},{"sample_id":"P09A","scene":"回忆记录","group":"同句对照","speaker_id":"SPK-A","text":"盒子底下还有一张照片。","intended_label":"悲伤","cue":"认出照片里少了联系的人，声音低下来。","pair_id":"P09","audio":"audio/P09A.wav"},{"sample_id":"P09B","scene":"回忆记录","group":"同句对照","speaker_id":"SPK-A","text":"盒子底下还有一张照片。","intended_label":"惊讶","cue":"原以为盒子里只剩纸，发现照片时扬一下音。","pair_id":"P09","audio":"audio/P09B.wav"},{"sample_id":"P10A","scene":"出行接送","group":"同句对照","speaker_id":"SPK-B","text":"别再往那边走了。","intended_label":"愤怒","cue":"提醒过好几次仍被无视，前半句稳且重。","pair_id":"P10","audio":"audio/P10A.wav"},{"sample_id":"P10B","scene":"出行接送","group":"同句对照","speaker_id":"SPK-B","text":"别再往那边走了。","intended_label":"害怕","cue":"看到前方地面要塌，压着声音赶紧拦住。","pair_id":"P10","audio":"audio/P10B.wav"},{"sample_id":"P11A","scene":"物件整理","group":"同句对照","speaker_id":"SPK-C","text":"又把这个放桌上了。","intended_label":"愤怒","cue":"桌面刚清理完就被占用，咬住开头。","pair_id":"P11","audio":"audio/P11A.wav"},{"sample_id":"P11B","scene":"物件整理","group":"同句对照","speaker_id":"SPK-C","text":"又把这个放桌上了。","intended_label":"厌恶","cue":"桌面出现沾了残渣的旧盒子，略带嫌弃。","pair_id":"P11","audio":"audio/P11B.wav"},{"sample_id":"P12A","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-D","text":"怎么又改成这个时间了？","intended_label":"愤怒","cue":"多次临时变更影响计划，问句读得干脆。","pair_id":"P12","audio":"audio/P12A.wav"},{"sample_id":"P12B","scene":"日程提醒","group":"同句对照","speaker_id":"SPK-D","text":"怎么又改成这个时间了？","intended_label":"惊讶","cue":"刚看完旧时间就收到新通知，中段略扬。","pair_id":"P12","audio":"audio/P12B.wav"},{"sample_id":"P13A","scene":"快递收发","group":"同句对照","speaker_id":"SPK-A","text":"里面那个东西，还在动。","intended_label":"害怕","cue":"箱子似乎从里边碰到盖子，小声说完。","pair_id":"P13","audio":"audio/P13A.wav"},{"sample_id":"P13B","scene":"快递收发","group":"同句对照","speaker_id":"SPK-A","text":"里面那个东西，还在动。","intended_label":"厌恶","cue":"盒里有沾着污物的小虫，顿一下再说后半句。","pair_id":"P13","audio":"audio/P13B.wav"},{"sample_id":"P14A","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-B","text":"你听见了吗？门外刚才有声音。","intended_label":"害怕","cue":"深夜门外有异响，压低声音并听一下。","pair_id":"P14","audio":"audio/P14A.wav"},{"sample_id":"P14B","scene":"邻里交流","group":"同句对照","speaker_id":"SPK-B","text":"你听见了吗？门外刚才有声音。","intended_label":"惊讶","cue":"以为附近没人，冷不丁听见门外一响。","pair_id":"P14","audio":"audio/P14B.wav"},{"sample_id":"P15A","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-C","text":"等等，这个怎么闻起来是酸的？","intended_label":"厌恶","cue":"食物放久了，闻到明显异味后往后退。","pair_id":"P15","audio":"audio/P15A.wav"},{"sample_id":"P15B","scene":"厨房餐饮","group":"同句对照","speaker_id":"SPK-C","text":"等等，这个怎么闻起来是酸的？","intended_label":"惊讶","cue":"以为拿到的是甜点，打开闻到酸味时停一下。","pair_id":"P15","audio":"audio/P15B.wav"}]},"report":{"command":"inspect","rule_version":"2.1","dataset_sha256":"462a78c4ea1738f8c5c769c3d4294472aab81f2e28f970d9ca86f9ae1a38eefc","profile":{"id":"ser170-demo","label":"170 条 · 公开合成演示","version":"2.1","targets":{"scene_quotas":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"scene_label_quotas":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"scene_pair_combinations":{"物件整理":[["开心","悲伤"],["悲伤","厌恶"],["愤怒","厌恶"]],"居家门窗":[["开心","愤怒"],["开心","惊讶"],["悲伤","害怕"]],"邻里交流":[["开心","害怕"],["害怕","惊讶"]],"厨房餐饮":[["开心","厌恶"],["厌恶","惊讶"]],"日程提醒":[["悲伤","愤怒"],["愤怒","惊讶"]],"回忆记录":[["悲伤","惊讶"]],"出行接送":[["愤怒","害怕"]],"快递收发":[["害怕","厌恶"]]},"label_aliases":["高兴","难过","生气","恐惧","恶心"],"labels":["中性","开心","悲伤","愤怒","害怕","厌恶","惊讶"],"total_quota":170,"group_quotas":{"普通情绪":120,"同句对照":30,"中性示例":20},"label_quotas":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5},"中性示例":{"中性":20}},"gold_quotas":{"中性示例":{"中性":20}},"require_pair_target_labels":true,"pair_groups":["同句对照"],"pair_combinations":[["开心","悲伤"],["开心","愤怒"],["开心","害怕"],["开心","厌恶"],["开心","惊讶"],["悲伤","愤怒"],["悲伤","害怕"],["悲伤","厌恶"],["悲伤","惊讶"],["愤怒","害怕"],["愤怒","厌恶"],["愤怒","惊讶"],["害怕","厌恶"],["害怕","惊讶"],["厌恶","惊讶"]],"new_recording_groups":["普通情绪","同句对照","中性示例"],"existing_recording_groups":[],"forbid_label_words":true}},"records":170,"errors":[],"warnings":[],"information":[],"stage":"draft","checked":{"structure":"checked","quota":"checked","text":"checked","pair":"checked","cue":"checked"},"unique_texts":155,"pairs":15,"group_counts":{"普通情绪":120,"中性示例":20,"同句对照":30},"scene_counts":{"居家门窗":20,"物件整理":20,"厨房餐饮":18,"日程提醒":18,"设备操作":14,"学习兴趣":14,"快递收发":16,"出行接送":16,"邻里交流":18,"回忆记录":16},"intended_counts":{"普通情绪":{"开心":20,"悲伤":20,"愤怒":20,"害怕":20,"厌恶":20,"惊讶":20},"中性示例":{"中性":20},"同句对照":{"开心":5,"悲伤":5,"愤怒":5,"害怕":5,"厌恶":5,"惊讶":5}},"scene_intended_counts":{"居家门窗":{"开心":4,"悲伤":3,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":3,"中性":2},"物件整理":{"开心":3,"悲伤":4,"愤怒":3,"害怕":2,"厌恶":4,"惊讶":2,"中性":2},"厨房餐饮":{"开心":3,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":4,"惊讶":3,"中性":2},"日程提醒":{"开心":2,"悲伤":3,"愤怒":4,"害怕":2,"厌恶":2,"惊讶":3,"中性":2},"设备操作":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"学习兴趣":{"开心":2,"悲伤":2,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":2,"中性":2},"快递收发":{"开心":2,"悲伤":2,"愤怒":2,"害怕":3,"厌恶":3,"惊讶":2,"中性":2},"出行接送":{"开心":2,"悲伤":2,"愤怒":3,"害怕":3,"厌恶":2,"惊讶":2,"中性":2},"邻里交流":{"开心":3,"悲伤":2,"愤怒":2,"害怕":4,"厌恶":2,"惊讶":3,"中性":2},"回忆记录":{"开心":2,"悲伤":3,"愤怒":2,"害怕":2,"厌恶":2,"惊讶":3,"中性":2}},"target_status":"matched","metrics":{"records":170,"unique_texts":155,"pairs":15,"valid_pairs":15,"valid_pair_ids":["P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12","P13","P14","P15"],"scenes":10,"speakers":4,"labels":7,"new_recording":170,"pair_combinations":[{"labels":["厌恶","害怕"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","开心"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","悲伤"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["厌恶","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["害怕","开心"],"target":1,"actual":1,"valid":1},{"labels":["害怕","悲伤"],"target":1,"actual":1,"valid":1},{"labels":["害怕","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["害怕","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["开心","悲伤"],"target":1,"actual":1,"valid":1},{"labels":["开心","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["开心","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["悲伤","惊讶"],"target":1,"actual":1,"valid":1},{"labels":["悲伤","愤怒"],"target":1,"actual":1,"valid":1},{"labels":["惊讶","愤怒"],"target":1,"actual":1,"valid":1}]},"findings":[],"ok":true}}</script>
   <script>
     "use strict";
     const $ = id => document.getElementById(id);
@@ -331,7 +385,8 @@
     const names = {
       input_error:"JSON 字段错误",invalid_id:"样本编号无效",duplicate_id:"样本编号重复",
       invalid_audio_path:"WAV 路径无效",shared_audio_path:"多个样本共用 WAV 路径",
-      missing_value:"必要内容缺失",invalid_preset:"朗读预设不在标签范围内",missing_preset:"新录样本缺少朗读预设",
+      missing_value:"必要内容缺失",missing_speaker:"缺少说话人编号",
+      invalid_preset:"朗读预设不在标签范围内",missing_preset:"新录样本缺少朗读预设",
       missing_cue:"新录样本缺少表演提示",
       unexpected_preset:"存量样本含朗读预设",source_unconfirmed:"存量录音缺少来源编号",
       missing_pair_id:"对照样本缺少配对编号",unexpected_pair_id:"非对照分组出现配对",
@@ -345,9 +400,12 @@
       pair_size_or_id:"配对编号或条数无效",pair_speaker_id:"组内说话人不一致",pair_text:"组内原文不一致",
       pair_group:"组内分组不一致",pair_scene:"组内场景不一致",pair_preset:"组内须使用不同的朗读预设",
       near_duplicate:"组外台词近重复",template_concentration:"句式模板集中",speaker_concentration:"情绪覆盖集中于单人",
+      scene_concentration:"情绪覆盖集中于单一场景",
+      question_pattern_concentration:"疑问句式集中于特定情绪",single_scene_design:"仅覆盖一种场景",
+      single_speaker_design:"仅使用一个说话人编号",direct_emotion_expression:"台词疑似直接自述情绪",
       revision_needs_review:"本版变更需复检",
       profile_unconfirmed:"项目验收目标待确认",undeclared_group:"采录分组未声明",
-      duplicate_source_id:"存量录音来源重复"
+      duplicate_source_id:"存量录音来源重复",duplicate_source:"存量录音来源重复"
     };
     const phrases = /“([^”\n]+)”|「([^」\n]+)」|‘([^’\n]+)’|"([^"\n]+)"/g;
     const asText = value => typeof value === "string" ? value : "";
@@ -380,11 +438,20 @@
     };
     const clauseBreaks = /[。！？!?，,、；;：:]/u;
     const labelTerms = {开心:["高兴","快乐"],悲伤:["伤心","难过"],愤怒:["气愤"],害怕:["恐惧"],厌恶:["嫌恶","反感"],惊讶:["吃惊","诧异"]};
+    const scriptMarkup = /(?:^|[\r\n])[\s*#>]*(?:录制文本|台词|语气要求|表演提示|情绪标签|角色设定|参考读法|音频文件名)\s*[:：]|<\/?(?:speak|break|prosody|emphasis)\b[^>]*>|\{\{[^{}\r\n]+\}\}|\$[{][^{}\r\n]+[}]/gi;
+    const stageNote = /[（(\[【〔]([^）)\]】〕\r\n]{1,24})[）)\]】〕]/g;
+    const stageAction = /停顿|降调|提音|压低|低声|小声|提高音量|重读|拖长|叹气|吸气|放慢|语速|笑着|带哭腔|摊手|摆手|挥手|摇头|点头|皱眉|撇嘴|捂脸|翻白眼|咳嗽|哽咽|清嗓|沉默|停一下|顿一下|冷笑|苦笑|大笑|哭泣|哭着/;
+    const assistantPhrases = ["作为一个语言模型","作为一名人工智能","作为AI助手","根据您的需求","很高兴为您服务","很荣幸为您","感谢您的提问","尊敬的用户"];
+    const formalMarkers = ["首先","其次","综上所述","与此同时","敬请","特此","请务必","在此说明","具体如下","以下内容","为确保","以便更好地",
+      "依据","对其","后续操作","相关事项","予以","进行处置","按规定流程","操作规范","依照规定"];
+    const genericCues = new Set(["自然朗读","自然表达","正常朗读","按相应语气朗读","按照要求朗读","有感情地朗读","带感情朗读","有感情地读",
+      "带感情地读","用对应情绪朗读","有感情地说","注意语气","注意感情","自然一点","语调自然","语速自然","按预设情绪读","按情绪朗读"]);
+    const explicitFeeling = /我(?:现在|刚才|当时)?(?:真的|真|特别|实在|最|很|太|好|有点|有些|挺|非常)(?:讨厌|厌烦|[怕慌烦气](?=[。！？!?，,、；;：:\s]|$))|[气吓烦急乐愁]死我了|我[气吓烦急乐愁]死了/g;
     function labelKey(text) {
       return [...fold(text)].map(char => labelCharacters.get(char) || char)
         .filter(char => /[\p{L}\p{N}]/u.test(char)).join("");
     }
-    function labelSpans(text, words) {
+    function foldedText(text) {
       const original = [...text], offsets = [];
       let compact = "";
       for (const [index,char] of original.entries()) {
@@ -392,6 +459,10 @@
         compact += part;
         for (let i = 0; i < part.length; i++) offsets.push(index);
       }
+      return {original,offsets,compact};
+    }
+    function labelSpans(text, words) {
+      const {original,offsets,compact} = foldedText(text);
       const direct = new Map(), context = new Map();
       const latinNeighbor = index => /^[a-z0-9]+$/.test(labelKey(original[index] || ""));
       for (const word of words) {
@@ -413,13 +484,44 @@
       }
       return {direct:[...direct.values()],context:[...context.values()]};
     }
+    function textMatchEvidence(match) {
+      return {field:"text",start:match.index,end:match.index + match[0].length,text:match[0]};
+    }
+    function addTextRisks(row, add) {
+      const {text,cue} = row;
+      const markup = [...text.matchAll(scriptMarkup)].map(textMatchEvidence);
+      if (markup.length) add("script_markup","录制文本疑似混入字段名、语音控制标记或占位符。",[row],[],"error",markup);
+      const notes = [...text.matchAll(stageNote)].filter(match => stageAction.test(match[1])).map(textMatchEvidence);
+      if (notes.length) add("stage_instruction_in_text","括注疑似表演指示，请核对是否应挪到表演提示。",[row],[],"warning",notes);
+      const {original,offsets,compact} = foldedText(text);
+      const locate = value => {
+        const key = labelKey(value);
+        const index = compact.indexOf(key);
+        if (!key || index < 0) return null;
+        const start = offsets[index], end = offsets[index + key.length - 1] + 1;
+        return {field:"text",start,end,text:original.slice(start,end).join("")};
+      };
+      const assistant = assistantPhrases.map(locate).filter(Boolean);
+      const formal = formalMarkers.map(locate).filter(Boolean);
+      if (assistant.length || formal.length >= 2) {
+        add("written_register","命中助手套话或多处书面连接语，请按场景复核口语自然度。",[row],[],"warning",[...assistant,...formal]);
+      }
+      const compactCue = labelKey(cue);
+      const cueSpan = compactCue.length >= 8 ? locate(cue) : null;
+      if (cueSpan) add("cue_inside_text","表演提示的文字也出现在台词中。",[row],[],"warning",[cueSpan]);
+      if (compactCue && (genericCues.has(compactCue.replace(/^请/,"")) || compactCue === labelKey(row.intended_label))) {
+        add("generic_cue","表演提示只重复标签或缺少具体演绎指引。",[row],[],"warning",
+          [{field:"cue",start:0,end:cue.length,text:cue}]);
+      }
+    }
     function wavePath(path) {
       if (!path.trim() || /[\\\u0000-\u001f]/.test(path) || /^(\/|[A-Za-z]:)/.test(path)
           || path.split("/").includes("..") || !/\.wav$/i.test(path)) return null;
       return path.split("/").filter(part => part && part !== ".").join("/");
     }
     function addDesignRisks(byText, rows, add) {
-      const bigrams = new Map(), patterns = new Map();
+      const bigrams = new Map(), patterns = new Map(), byPrefix = new Map();
+      const sceneSizes = counts(rows,"scene");
       for (const [normalized,members] of byText) {
         const characters = [...normalized];
         if (characters.length < 8) continue;
@@ -427,6 +529,8 @@
         if (grams.size) bigrams.set(normalized,grams);
         const template = normalized.replace(/\p{N}+/gu,"#");
         if (template !== normalized) addGroup(patterns,template,members);
+        const prefix = characters.slice(0,4).join("");
+        for (const row of members) addGroup(byPrefix,JSON.stringify([row.scene,prefix]),row);
       }
       const candidatesByGram = new Map();
       for (const [normalized,grams] of bigrams) {
@@ -449,14 +553,61 @@
             groups.flat(),[],"warning");
         }
       }
-      const labeled = rows.filter(row => row.speaker_id.trim() && row.intended_label);
-      if (counts(labeled,"speaker_id").size < 2) return;
+      for (const [key,members] of byPrefix) {
+        const [scene,prefix] = JSON.parse(key);
+        if (members.length >= 4 && members.length * 4 >= sceneSizes.get(scene)) {
+          add("template_concentration","「" + scene + "」有 " + members.length + "/" + sceneSizes.get(scene)
+            + " 条以「" + prefix + "」开头。",members,[],"warning");
+        }
+      }
       const labels = new Map();
-      for (const row of labeled) addGroup(labels,row.intended_label,row);
-      for (const [label,members] of labels) {
-        if (members.length >= 3 && counts(members,"speaker_id").size === 1) {
-          add("speaker_concentration",label + "有 " + members.length + " 条任务，均由 " + members[0].speaker_id
-            + " 录制。核对这是有意控制变量，还是需要增加说话人。",members,[],"warning");
+      for (const row of rows) if (row.intended_label) addGroup(labels,row.intended_label,row);
+      const dimensions = [
+        ["speaker_id","speaker_concentration","single_speaker_design","说话人"],
+        ["scene","scene_concentration","single_scene_design","场景"]
+      ];
+      for (const [field,concentration,single,dimension] of dimensions) {
+        const observed = counts(rows.filter(row => row[field].trim()),field);
+        if (rows.length >= 20 && observed.size === 1) {
+          const [[value,total]] = observed;
+          add(single,"全批仅有 1 个已填写的" + dimension + "「" + value + "」（" + total + "/" + rows.length
+            + " 条）。请确认结论适用范围。",rows.filter(row => row[field] === value),[],"warning");
+        }
+        if (observed.size <= 1) continue;
+        addLabelConcentration(field,concentration,dimension);
+      }
+      function addLabelConcentration(field, code, dimension) {
+        for (const [label,members] of labels) {
+          if (members.length < 5) continue;
+          for (const [value,total] of counts(members.filter(row => row[field].trim()),field)) {
+            if (total * 5 >= members.length * 4) {
+              add(code,"「" + label + "」有 " + total + "/" + members.length + " 条集中于" + dimension + "「" + value + "」。",
+                members.filter(row => row[field] === value),[],"warning");
+            }
+          }
+        }
+      }
+      addQuestionPatternRisks(rows,add);
+    }
+    function addQuestionPatternRisks(rows, add) {
+      const independentGroups = new Map();
+      for (const row of rows) if (!row.pair_id && row.intended_label) addGroup(independentGroups,row.group,row);
+      const hasQuestion = row => /[?？]/u.test(row.text);
+      for (const [group,rows] of independentGroups) {
+        if (rows.length < 30) continue;
+        const allQuestions = rows.filter(hasQuestion).length;
+        const labels = new Map();
+        for (const row of rows) addGroup(labels,row.intended_label,row);
+        for (const [label,members] of labels) {
+          const others = rows.length - members.length;
+          if (members.length < 10 || others < 20) continue;
+          const questions = members.filter(hasQuestion);
+          const otherQuestions = allQuestions - questions.length;
+          if (questions.length * 4 >= members.length * 3 && otherQuestions * 20 <= others * 7) {
+            add("question_pattern_concentration","「" + group + "」独立样本中，「" + label + "」有 "
+              + questions.length + "/" + members.length + " 条含问号，其余标签为 " + otherQuestions + "/" + others
+              + " 条。请查看句式是否过于集中，增加自然的其他说法。",questions,[],"warning");
+          }
         }
       }
     }
@@ -494,7 +645,7 @@
         if (Object.hasOwn(cfg, key) && typeof cfg[key] !== "boolean") malformed("config." + key + " 应为布尔值");
       }
 
-      const byId = new Map(), byAudio = new Map(), byText = new Map(), byScene = new Map(), byGroup = new Map();
+      const byId = new Map(), byAudio = new Map(), byText = new Map(), byScene = new Map(), byGroup = new Map(), bySource = new Map();
       for (const [index, sample] of data.samples.entries()) {
         if (!object(sample)) {
           malformed("samples[" + index + "] 应为对象");
@@ -529,22 +680,27 @@
         if (row.intended_label && !cfg.labels.includes(row.intended_label)) add("invalid_preset", row.intended_label, [row]);
         if (!existingGroups.has(row.group) && !row.intended_label) add("missing_preset", row.group, [row]);
         if (!existingGroups.has(row.group) && blank(row.cue)) add("missing_cue","录制前请补充可执行的表演提示",[row]);
-        if (newGroups.size && !newGroups.has(row.group) && !existingGroups.has(row.group)) add("undeclared_group",row.group,[row]);
+        if (!existingGroups.has(row.group) && blank(row.speaker_id)) add("missing_speaker","新录任务未分配说话人。",[row]);
+        if ((newGroups.size || existingGroups.size) && !newGroups.has(row.group) && !existingGroups.has(row.group)) {
+          add("undeclared_group",row.group,[row]);
+        }
         if (existingGroups.has(row.group)) {
           if (row.intended_label) add("unexpected_preset", row.group, [row]);
           if (blank(sample.source_id)) add("source_unconfirmed", row.group, [row]);
+          else addGroup(bySource,sample.source_id.trim(),row);
         }
         if (pairGroups.has(row.group) && !row.pair_id) add("missing_pair_id", row.group, [row]);
         if (pairGroups.size && !pairGroups.has(row.group) && row.pair_id) add("unexpected_pair_id", row.pair_id, [row]);
         const match = labelSpans(row.text,forbidden);
         if (match.direct.length) add("label_in_text","台词出现标签或已登记别名。",[row],[],cfg.forbid_label_words === false ? "warning" : "error",match.direct);
         if (match.context.length) add("label_boundary_review","请确认是否为固定词或跨句巧合。",[row],[],"warning",match.context);
-        const implied = labelSpans(row.text,hints).direct;
+        const implied = [...labelSpans(row.text,hints).direct,...[...row.text.matchAll(explicitFeeling)].map(textMatchEvidence)];
         if (implied.length) add("emotion_word_review","请核对明显的情绪词是否影响语气辨别。",[row],[],"warning",implied);
+        addTextRisks(row,add);
         if (cfg.check_cue_quotes !== false) {
           for (const match of row.cue.matchAll(phrases)) {
             const word = match.slice(1).find(Boolean);
-            if (!row.text.includes(word)) add("cue_word_missing", "“" + word + "”", [row]);
+            if (!row.text.includes(word)) add("cue_word_missing", "“" + word + "”", [row],[],"warning");
           }
         }
         const normalized = normalizeText(row.text);
@@ -556,6 +712,9 @@
       }
       for (const [path, rows] of byAudio) {
         if (rows.length > 1) add("shared_audio_path", path, rows);
+      }
+      for (const [source, rows] of bySource) {
+        if (rows.length > 1) add("duplicate_source","存量来源「" + source + "」重复使用。",rows);
       }
       for (const [id, rows] of result.pairs) {
         if (rows.length !== 2 || id !== id.trim() || !id.trim()) {
@@ -572,6 +731,11 @@
         const mustHavePresets = !existingGroups.has(a.group) || a.intended_label || b.intended_label;
         if (mustHavePresets && (!a.intended_label || !b.intended_label || a.intended_label === b.intended_label)) {
           add("pair_preset", id, rows);
+        }
+        const cue = labelKey(a.cue);
+        if (cue && cue === labelKey(b.cue)) {
+          add("pair_same_cue","两种语气使用相同提示，请复核两种演法是否可区分。",rows,[],"warning",
+            [{field:"cue",start:0,end:a.cue.length,text:a.cue}]);
         }
       }
       for (const rows of byText.values()) {
@@ -678,11 +842,6 @@
         }
       }
       return table;
-    }
-    function section(title, contents, wide = false) {
-      const card = node("section",undefined,"card" + (wide ? " wide" : ""));
-      card.append(node("h3",title),contents);
-      return card;
     }
     function sorted(values) {
       return [...values].sort((a,b) => a.localeCompare(b,"zh-CN",{numeric:true}));
@@ -800,7 +959,7 @@
     }
     const healthGroups = [
       ["structure","结构与编号","检查 JSON 字段、唯一编号、录制来源及计划路径。"],
-      ["quota","验收配额","按独立确认的目标核对分组、场景与情绪分布。"],
+      ["quota","验收配额","按已确认的目标核对分组和情绪配额。有场景目标时一并核对。"],
       ["text","文本重复与标签泄漏","核对组外重复、明确禁止的标签词及疑似文字捷径。"],
       ["pair","同句对照","核对一组两条、同人同文、不同预设和指定组合。"],
       ["cue","表演提示与覆盖偏差","核对提示与台词、句式与说话人集中等问题。"]
@@ -842,32 +1001,68 @@
       panel.id = "health-check";
       panel.tabIndex = -1;
       panel.append(node("h3","数据集健康度自动体检"));
-      const rows = state.report.rows;
+      const {rows,check} = state.report;
+      const checkedGroups = check?.checked
+        ? healthGroups.filter(([key]) => check.checked[key] === "checked").length : null;
+      panel.append(node("p",check
+        ? "规则报告版本 " + (check.rule_version || "未记录") + "。"
+          + (checkedGroups === null ? "各类执行状态见下方。" : "已运行 " + checkedGroups + " / " + healthGroups.length + " 类自动规则。")
+        : "当前为浏览器初筛。完整规则覆盖以重新生成的检测页或工作台报告为准。","small muted"));
       const byIndex = new Map(rows.map(row => [row.index,row]));
       const issues = designIssues();
+      const rules = node("div",undefined,"health-rules");
+      const scopeLabels = {
+        checked:["0 命中","本类自动规则已运行。"],
+        unconfirmed:["目标待确认","确认本批验收目标后可核对计划与实际差额。"],
+        not_checked:["未检查","当前报告尚未运行本类规则。"],
+        not_applicable:["不适用","当前批次没有适用于本类规则的材料。"],
+        legacy:["覆盖未记录","旧报告缺少本类规则的执行记录，可重新生成检测页。"],
+        basic:["初筛 0 命中","当前仅应用浏览器初筛规则。"]
+      };
       for (const [key,title,description] of healthGroups) {
         const items = issues.filter(item => groupForFinding(item) === key);
         const blockers = items.filter(item => item.severity === "error").length;
         const warnings = items.filter(item => item.severity === "warning").length;
-        const affected = new Set(items.flatMap(item => item.rows)).size;
-        const pending = key === "quota" && state.report.check?.target_status !== "matched" && !confirmedTargets();
-        const stateLabel = blockers ? "阻断" : warnings ? "待核查" : pending ? "目标待确认"
-          : state.report.check ? "未发现异常" : "基础检查未发现异常";
+        const affected = new Set(items.filter(item => item.severity !== "info").flatMap(item => item.rows)).size;
+        const fallback = key === "quota" && !confirmedTargets() ? "unconfirmed" : check ? "legacy" : "basic";
+        const scope = check?.checked?.[key] || fallback;
+        const [scopeLabel,scopeNote] = scopeLabels[scope] || scopeLabels[fallback];
+        const stateLabel = blockers ? "有阻断" : warnings ? "有风险待复核" : scopeLabel;
+        const tone = blockers ? "error" : warnings || scope === "unconfirmed" ? "warn" : "";
         const details = node("details");
+        details.className = "health-rule";
         details.dataset.category = key;
+        details.dataset.tone = tone;
         const summary = node("summary");
-        summary.append(node("strong",title),node("span",stateLabel,"badge " + (blockers ? "error" : warnings || pending ? "warn" : "")),
-          node("span","　" + items.length + " 项 · " + affected + " 条样本","small muted"));
+        summary.append(node("strong",title),node("span",stateLabel,"badge " + tone));
+        if (blockers || warnings) summary.append(node("span",blockers + " 个阻断 · "
+          + warnings + " 项风险 · 涉及 " + affected + " 条样本","small muted health-count"));
         const content = node("div");
-        content.append(node("p",description,"small muted"));
+        content.append(node("p",description + scopeNote,"small muted"));
         if (items.length) {
           const list = node("ul",undefined,"issues");
           for (const item of items) list.append(findingItem(item,byIndex));
           content.append(list);
         }
         details.append(summary,content);
-        panel.append(details);
+        rules.append(details);
       }
+      panel.append(rules);
+      return panel;
+    }
+    function renderManualReviewScope() {
+      const panel = node("section",undefined,"card health");
+      const selected = state.audit;
+      const reviewed = selected.filter(unit => auditVerdict(unit) !== "待核对");
+      const covered = reviewed.reduce((sum,unit) => sum + unit.members.length,0);
+      panel.append(node("h3","人工复核范围"),
+        node("p","复核台词是否符合场景、口语是否自然、预设与表演提示是否相符，以及 A/B 两种读法是否都成立。音频和金标在录制后验收。","small muted"),
+        node("p",selected.length ? "已核对 " + reviewed.length + " / " + selected.length + " 个所选单元，覆盖 "
+          + covered + " / " + state.report.rows.length + " 条样本。" : "当前抽检清单为空，可按需要选取样本。","small"),
+        button("查看抽检与审核",() => {
+          showTab("audit");
+          $("tab-audit").focus();
+        }));
       return panel;
     }
     function renderProfileControls() {
@@ -904,6 +1099,43 @@
       box.append(tools,status);
       return box;
     }
+    function overviewChart(kind, heading, note, items, total, unit = "条") {
+      const card = node("section",undefined,"card chart-card");
+      card.dataset.chart = kind;
+      const head = node("div",undefined,"chart-head");
+      head.append(node("h3",heading),node("p",note,"small muted chart-note"));
+      const list = node("ul",undefined,"chart-list");
+      for (const {label,count,action} of items) {
+        const item = node("li",undefined,"chart-item");
+        const row = count && action ? button(undefined,() => {
+          action();
+          if (state.tab === "samples") $("tab-samples").focus();
+        },"chart-row") : node("span",undefined,"chart-row");
+        const ratio = total ? Math.min(100,100 * count / total) : 0;
+        const share = percent(count,total);
+        row.dataset.count = String(count);
+        row.dataset.total = String(total);
+        if (row.tagName === "BUTTON") {
+          row.setAttribute("aria-label",`${label}，${count} ${unit}，${share}，查看样本`);
+        }
+        const track = node("span",undefined,"chart-track");
+        track.setAttribute("aria-hidden","true");
+        const fill = node("span",undefined,"chart-fill");
+        fill.style.width = ratio + "%";
+        track.append(fill);
+        const value = node("span",undefined,"chart-value");
+        value.append(node("span",count + " " + unit),node("strong",share));
+        row.append(node("span",label,"chart-label"),track,value);
+        item.append(row);
+        list.append(item);
+      }
+      if (kind === "group") {
+        card.classList.add("group-bars");
+        list.classList.add("group-bar-list");
+      }
+      card.append(head,list);
+      return card;
+    }
     function renderOverview() {
       const report = state.report, declared = report.data.config, rows = report.rows;
       const locked = confirmedTargets(), targets = locked || declared;
@@ -915,59 +1147,88 @@
       const bySpeaker = counts(rows,"speaker_id");
       const pairs = pairCoverage(report,targets);
       const countGoals = targets.group_quotas || {};
-      const groupNote = [...report.byGroup.entries()].map(([group,members]) => (group || "分组未填") + " " + members.length + " 条").join(" · ");
+      const speakerCount = [...bySpeaker.keys()].filter(id => id.trim()).length;
       metrics.append(
-        metric("样本总数",report.check?.metrics?.records ?? report.data.samples.length,() => selectCoverage("", ""),groupNote),
-        metric("不同录制文本",report.check?.metrics?.unique_texts ?? report.uniqueTextCount,undefined,"统一文本格式后计数，同句 A/B 原文计一次。"),
+        metric("样本总数",report.check?.metrics?.records ?? report.data.samples.length,() => selectCoverage("", "")),
+        metric("不同录制文本",report.check?.metrics?.unique_texts ?? report.uniqueTextCount,undefined,"同句 A/B 原文计一次。"),
         metric("同句对照",report.check?.metrics?.pairs ?? report.pairs.size,() => jumpFilter("pair-filter","pair"),
           report.pairs.size ? "结构合规 " + pairs.valid + " 组 · 共 " + rows.filter(row => row.pair_id).length + " 条"
           + (Array.isArray(targets.pair_combinations) ? " · 目标 " + targets.pair_combinations.length + " 组" : "") : "无对照样本"),
-        metric("覆盖场景",report.check?.metrics?.scenes ?? [...report.byScene.keys()].filter(Boolean).length,undefined,"至少含一条样本的场景。"));
+        metric("覆盖场景",report.check?.metrics?.scenes ?? [...report.byScene.keys()].filter(Boolean).length,undefined,
+          report.labels.length + " 类预设 · " + speakerCount + " 个说话人编号"));
       const title = node("div",undefined,"overview-title");
-      title.append(node("h2","合理性概览"),node("p","查看样本规模、分布和录前自动体检结果。","muted small"));
-      const signals = node("div",undefined,"signals card");
-      for (const [value,label] of [[report.labels.length,"计划情绪类别"],
-        [[...bySpeaker.keys()].filter(id => id.trim()).length,"已分配说话人编号"],
-        [blockers + " 项","自动阻断"],[warning + " 项","待人工核查"],[affected + " 条","涉及样本"]]) {
-        const signal = node("span",undefined,"small muted");
-        signal.append(node("b",value),node("span",label));
-        signals.append(signal);
-      }
-      const top = node("div",undefined,"status-bar card");
-      const unmatched = report.check?.target_status === "mismatch";
-      const status = blockers ? "有阻断项，请先定位并修订。" : unmatched ? "实际覆盖与确认目标不符。"
-        : !locked ? (workspaceMode ? "结构检查已完成，验收目标待确认。"
-                                  : "本机可核对文件声明的目标，正式验收目标需在工作台确认。")
-        : state.audit.length && state.audit.every(unit => auditVerdict(unit) === "通过")
-          ? "自动检查与本批录前抽检已完成。"
-          : warning ? "自动检查无阻断。体检提示可在对话材料中核对。" : "自动检查无阻断。可按需选择人工抽检样本。";
-      top.append(node("p",status),button("查看自动体检",() => {
+      title.append(node("h2","合理性概览"));
+      const top = node("div",undefined,"overview-status");
+      const targetStatus = report.check?.target_status;
+      const status = blockers || targetStatus === "mismatch" ? "检查发现阻断项"
+        : warning ? "有风险待复核"
+        : !locked || targetStatus === "not_checked" ? "验收目标待确认" : "自动规则 0 命中";
+      top.dataset.tone = blockers || targetStatus === "mismatch" ? "error" : warning ? "warn" : "neutral";
+      const statusCopy = node("div",undefined,"overview-status-copy");
+      const statusText = blockers + " 个阻断 · " + warning + " 项风险" + (affected ? " · 涉及 " + affected + " 条样本" : "");
+      statusCopy.append(node("strong",status),node("p",statusText,"small muted"));
+      const actions = node("div",undefined,"overview-status-actions");
+      actions.append(button("查看自动体检",() => {
         $("health-check").focus();
         $("health-check").scrollIntoView({block:"start"});
+      }),button("查看抽检",() => {
+        showTab("audit");
+        $("tab-audit").focus();
       }));
-      const grid = node("div",undefined,"section-grid");
+      top.append(statusCopy,actions);
       const sceneNames = sorted(all([...report.byScene.keys()],Object.keys(targets.scene_quotas || {}),
         Object.keys(targets.scene_label_quotas || {})));
       const groups = sorted(all([...report.byGroup.keys()],Object.keys(countGoals)));
       const total = rows.length;
-      function countLink(count, action) {
-        return count ? button(count,action,"btn link") : 0;
+      const overall = counts(rows,"intended_label");
+      const charts = node("div",undefined,"overview-charts");
+      const shareNote = "条形按全批 " + total + " 条样本计算，满格为 100%。";
+      charts.append(overviewChart("emotion","全批情绪分布",shareNote,all(report.labels,[...overall.keys()]).map(label => ({
+        label:label || "无朗读预设",count:overall.get(label) || 0,
+        action:() => selectCoverage("",label || "__without_preset__")
+      })),total));
+      const sceneItems = sceneNames.map(scene => ({label:scene || "场景未填",count:getRows(report.byScene,scene).length,
+        action:scene ? () => selectCoverage(scene,"") : null}));
+      sceneItems.sort((a,b) => b.count - a.count);
+      charts.append(overviewChart("scene","场景覆盖分布",shareNote,sceneItems,total));
+      const groupChart = overviewChart("group","录制分组分布",shareNote,groups.map(group => ({
+        label:group || "分组未填",count:getRows(report.byGroup,group).length,
+        action:group ? () => selectCoverage("","",group) : null
+      })),total);
+
+      const detail = node("section",undefined,"overview-detail");
+      detail.append(node("h3","覆盖与配额明细"));
+      const expanded = new Set([...overview.querySelectorAll(".overview-disclosure[open]")].map(panel => panel.dataset.detail));
+      function disclosure(key,heading,note,contents) {
+        const panel = node("details",undefined,"overview-disclosure card");
+        panel.dataset.detail = key;
+        panel.open = expanded.has(key);
+        const summary = node("summary");
+        summary.append(node("strong",heading,"overview-disclosure-title"));
+        if (note) summary.append(node("span",note,"overview-disclosure-note small muted"));
+        panel.append(summary,contents);
+        detail.append(panel);
       }
-      function distribution(heading, headers, items, wide = false) {
+      function countLink(count, action) {
+        return count ? button(count,() => {
+          action();
+          if (state.tab === "samples") $("tab-samples").focus();
+        },"btn link") : 0;
+      }
+      function distribution(key, heading, note, headers, items) {
         const scroll = node("div",undefined,"scroll");
         scroll.append(table(headers,items));
-        grid.append(section(heading,scroll,wide));
+        disclosure(key,heading,note,scroll);
       }
-      distribution("按场景覆盖分布",["场景","目标","实有","差额","本批占比",...groups],sceneNames.map(scene => {
+      distribution("scene","场景配额明细",sceneNames.length + " 个场景",["场景","目标","实有","差额","本批占比",...groups],sceneNames.map(scene => {
         const members = getRows(report.byScene,scene);
         const target = targets.scene_quotas?.[scene];
         const groupCounts = counts(members,"group");
         return [scene || "场景未填",target ?? "未设目标",countLink(members.length,() => selectCoverage(scene,"")),
           delta(members.length,target),percent(members.length,total),...groups.map(group =>
             countLink(groupCounts.get(group) || 0,() => selectCoverage(scene,"",group)))];
-      }),true);
+      }));
       const groupRows = [];
-      const overall = counts(rows,"intended_label");
       for (const group of groups) {
         const members = getRows(report.byGroup,group), actualByLabel = counts(members,"intended_label");
         const expectedByLabel = targets.label_quotas?.[group] || {};
@@ -978,8 +1239,8 @@
             countLink(actual,() => selectCoverage("",label || "__without_preset__",group)),delta(actual,target)]);
         }
       }
-      distribution("按分组与情绪分布",["分组","朗读预设","目标","实有","差额"],groupRows);
-      distribution("按说话人覆盖分布",["说话人编号","样本数","场景数",...report.labels],sorted(bySpeaker.keys()).map(id => {
+      distribution("group","分组与情绪配额",groups.length + " 个分组",["分组","朗读预设","目标","实有","差额"],groupRows);
+      distribution("speaker","说话人覆盖",speakerCount + " 个编号",["说话人编号","样本数","场景数",...report.labels],sorted(bySpeaker.keys()).map(id => {
         const members = rows.filter(row => row.speaker_id === id);
         const perLabel = counts(members,"intended_label");
         const jump = label => {
@@ -993,15 +1254,9 @@
           new Set(members.map(row => row.scene).filter(Boolean)).size,...report.labels.map(label =>
             countLink(perLabel.get(label) || 0,() => jump(label)))];
       }));
-      distribution("全批情绪分布",["朗读预设","实有","本批占比"],all(report.labels,[...overall.keys()]).map(label => {
-        const count = overall.get(label) || 0;
-        return [label || "无朗读预设",countLink(count,() => selectCoverage("",label || "__without_preset__")),percent(count,total)];
-      }));
-      const pairPanel = node("details",undefined,"card");
-      pairPanel.append(node("summary","按对照组合分布 · " + pairs.combinations.filter(item => item.valid > 0).length + " 种合规组合"));
       if (pairs.combinations.length) {
-        const scroll = node("div",undefined,"scroll");
-        scroll.append(table(["预设组合","目标","实有","合规组"],pairs.combinations.map(item =>
+        distribution("pair","同句对照组合",pairs.combinations.filter(item => item.valid > 0).length + " 种结构合规组合",
+          ["预设组合","目标","实有","合规组"],pairs.combinations.map(item =>
           [item.labels.join("／"),item.target ?? "未设目标",
             countLink(item.actual,() => {
               const sample = item.rows[0];
@@ -1011,27 +1266,23 @@
                 state.detail = null;
                 showTab("samples");
               }
-            }),item.valid])));
-        pairPanel.append(scroll);
+            }),item.valid]));
       }
-      grid.append(pairPanel);
       const lengths = [...new Set(rows.map(row => normalizeText(row.text)).filter(Boolean))].map(value => [...value].length);
-      const lengthPanel = node("details",undefined,"card wide");
-      lengthPanel.append(node("summary","录制文本长度分布"));
       let lower = 0;
       const sizeRows = [["1–8 字",8],["9–20 字",20],["21–40 字",40],["41 字及以上",Infinity]].map(([name,upper]) => {
         const count = lengths.filter(value => value > lower && value <= upper).length;
         lower = upper;
-        return [name,count];
+        return {label:name,count};
       });
-      const lengthScroll = node("div",undefined,"scroll");
-      lengthScroll.append(table(["区间","不同原文数"],sizeRows));
-      lengthPanel.append(lengthScroll);
-      grid.append(lengthPanel);
-      overview.replaceChildren(title,metrics,signals,top);
+      disclosure("length","录制文本长度分布",lengths.length + " 段不同原文",
+        overviewChart("length","各区间占比","按不同原文计数，同句 A/B 只计一次。",sizeRows,lengths.length,"段"));
+      overview.replaceChildren(title,metrics,top);
       const profileControls = renderProfileControls();
       if (profileControls) overview.append(profileControls);
-      overview.append(grid,renderHealth());
+      const checks = node("div",undefined,"overview-checks");
+      checks.append(renderHealth(),renderManualReviewScope());
+      overview.append(charts,groupChart,checks,detail);
     }
 
     function sampleFilter(row, issues, excludeScene = false) {
